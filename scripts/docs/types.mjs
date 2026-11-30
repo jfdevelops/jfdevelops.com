@@ -7,7 +7,6 @@ import { markdownNodes } from './markdown.mjs'
 export function annotateCodeBlocks(markdown, context) {
   let fence
   let previousManagerEnd = -1
-  let activeContext = context
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
   let output = lines
     .map((line, index) => {
@@ -16,16 +15,6 @@ export function annotateCodeBlocks(markdown, context) {
           fence = undefined
         return line
       }
-      if (/^#{1,6}\s/.test(line)) {
-        activeContext = context
-      }
-
-      const migrationVersion = /^\*\*(?:Before|After)\s*\(v?(\d+)/.exec(line)
-
-      if (migrationVersion) {
-        activeContext = context.replace(/\/v\d+(?=\s|$)/, `/v${migrationVersion[1]}`)
-      }
-
       const match = /^( {0,3})(`{3,}|~{3,})([^\s]*)(.*)$/.exec(line)
       if (!match) return line
       fence = { character: match[2][0], length: match[2].length }
@@ -46,12 +35,30 @@ export function annotateCodeBlocks(markdown, context) {
           return match[3] === 'npm' ? line : `${match[1]}${match[2]}bash${match[4]}`
         return `${match[1]}${match[2]}bash${match[4]} tab="${match[3]}" tab-group="package-manager"`
       }
-      if (!['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(match[3])) return line
-      return `${line.replace(/\b(?:notwoslash|no-twoslash)\b/g, '').trimEnd()} docs-types=${activeContext}`
+      return line
     })
     .join('\n')
-  // CommonMark containers (lists and blockquotes) can prefix a fence with markers.
-  for (const node of markdownNodes(output).reverse()) {
+  // Resolve migration versions from Markdown nodes so containers follow the same rules.
+  const nodes = markdownNodes(output)
+  const contexts = new Map()
+  let activeContext = context
+
+  for (const node of nodes) {
+    if (node.type === 'heading') {
+      activeContext = context
+    } else if (node.type === 'paragraph') {
+      const prose = output.slice(node.position.start.offset, node.position.end.offset)
+      const version = /^\*\*(?:Before|After)\s*\(v?(\d+)/.exec(prose)
+
+      if (version) {
+        activeContext = context.replace(/\/v\d+(?=\s|$)/, `/v${version[1]}`)
+      }
+    } else if (node.type === 'code') {
+      contexts.set(node.position.start.offset, activeContext)
+    }
+  }
+
+  for (const node of nodes.reverse()) {
     if (
       node.type !== 'code' ||
       !['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(node.lang) ||
@@ -67,7 +74,7 @@ export function annotateCodeBlocks(markdown, context) {
       output.slice(0, start) +
       header.replace(/\b(?:notwoslash|no-twoslash)\b/g, '').trimEnd() +
       ' docs-types=' +
-      context +
+      contexts.get(start) +
       output.slice(end)
   }
   return output

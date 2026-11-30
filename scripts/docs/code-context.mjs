@@ -5,6 +5,26 @@ function sourceFile(code) {
   return ts.createSourceFile('example.tsx', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 }
 
+function isReferenceMember(code) {
+  const file = sourceFile(`declare class Reference {\n${code}\n}`)
+  const declaration = file.statements[0]
+
+  return (
+    file.parseDiagnostics.length === 0 &&
+    ts.isClassDeclaration(declaration) &&
+    declaration.members.length > 0 &&
+    declaration.members.every(
+      (member) =>
+        (ts.isPropertyDeclaration(member) ||
+          ts.isMethodDeclaration(member) ||
+          ts.isGetAccessorDeclaration(member) ||
+          ts.isSetAccessorDeclaration(member) ||
+          ts.isIndexSignatureDeclaration(member)) &&
+        member.type,
+    )
+  )
+}
+
 function declarations(statement) {
   const names = []
   function binding(node) {
@@ -121,11 +141,7 @@ export function completeCodeBlocks(
       .join('\n')
     // Leave the authored fence and body byte-for-byte intact. Only insert the
     // hidden setup, using the container's continuation prefix on every line.
-    const member =
-      reference &&
-      /^(?:(?:readonly|static|protected|public|private|abstract|get|set)\s+)*(?:[\w$]+|\[[^\n]+\])\??\s*(?:[:(]|<[\s\S]*?>\s*\()/.test(
-        code.trim(),
-      )
+    const member = reference && isReferenceMember(code)
     const builtins = new Set([
       'Array',
       'ReadonlyArray',

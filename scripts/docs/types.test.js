@@ -356,3 +356,29 @@ it('uses the documented API version for before and after migration examples', ()
   expect(result).toContain('```tsx docs-types=library/react/v3')
   expect(result).toContain('```tsx docs-types=library/react/v4')
 })
+
+it('uses migration versions for list and blockquote fences, including nested labels', async () => {
+  const { markdownNodes } = await import('./markdown.mjs')
+
+  for (const [opening, prefix] of [
+    ['- ', '  '],
+    ['> ', '> '],
+  ]) {
+    const markdown = `**Before (v3)**\n\n${opening}\`\`\`tsx\n${prefix}const before = factory();\n${prefix}\`\`\`\n\n**After (v4)**\n\n${opening}\`\`\`tsx\n${prefix}const after = factory();\n${prefix}\`\`\``
+    const blocks = markdownNodes(annotateCodeBlocks(markdown, 'library/react/v4')).filter(
+      (node) => node.type === 'code',
+    )
+    expect(blocks.map((node) => node.meta)).toEqual([
+      'docs-types=library/react/v3',
+      'docs-types=library/react/v4',
+    ])
+  }
+
+  const quoted =
+    '> **Before (v3)**\n>\n> ```tsx\n> const before = factory();\n> ```\n\n## Current API\n\n> ```tsx\n> const current = factory();\n> ```'
+  expect(
+    markdownNodes(annotateCodeBlocks(quoted, 'library/react/v4'))
+      .filter((node) => node.type === 'code')
+      .map((node) => node.meta),
+  ).toEqual(['docs-types=library/react/v3', 'docs-types=library/react/v4'])
+})
