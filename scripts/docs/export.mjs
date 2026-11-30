@@ -18,7 +18,9 @@ const server = await createServer({
 try {
   const { getDocSource } = await server.ssrLoadModule('/.docs-cache/generated/sources.ts')
   const { getMdxComponents } = await server.ssrLoadModule('/src/routes/docs/-components/mdx.tsx')
-  const { manifestSchema, pageSchema } = await server.ssrLoadModule('/src/routes/docs/-utils/snapshot.ts')
+  const { manifestSchema, pageSchema } = await server.ssrLoadModule(
+    '/src/routes/docs/-utils/snapshot.ts',
+  )
   const { renderDocs } = await server.ssrLoadModule('/src/routes/docs/-utils/render.tsx')
   const components = Object.fromEntries(
     Object.keys(getMdxComponents()).map((name) => [name, `mdx:${name}`]),
@@ -28,7 +30,11 @@ try {
     const renderer = process.env.GITHUB_SHA ?? 'local'
     try {
       const prior = JSON.parse(await readFile(path.join(folder, 'current.json'), 'utf8'))
-      if (prior.sourceCommit === library.commit && prior.renderer === renderer) {
+      if (
+        prior.sourceCommit === library.commit &&
+        prior.renderer === renderer &&
+        prior.typeValidation === 6
+      ) {
         console.log(`Unchanged snapshot: ${library.slug}`)
         continue
       }
@@ -72,7 +78,13 @@ try {
     // Publish the pointer only after the complete, validated immutable snapshot exists.
     await writeFile(
       path.join(folder, 'current.json'),
-      JSON.stringify({ schemaVersion: 1, revision, sourceCommit: library.commit, renderer }),
+      JSON.stringify({
+        schemaVersion: 1,
+        revision,
+        sourceCommit: library.commit,
+        renderer,
+        typeValidation: 6,
+      }),
     )
     console.log(`Snapshot ready: ${library.slug}, ${pages.length} pages, ${revision}`)
   }

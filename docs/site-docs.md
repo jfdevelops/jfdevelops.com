@@ -99,6 +99,8 @@ pnpm build
 Local development serves ignored snapshots automatically over a loopback server instead
 of R2. `pnpm dev` prepares snapshots that are missing or behind their library's main
 branch, which can take several minutes; otherwise it reuses them.
+If a local refresh fails validation, the dev server logs the failure and continues serving existing snapshots. Snapshot generation and CI publication still fail on infrastructure or rendering errors. Partial examples retain compiler-derived hovers for resolved symbols.
+
 Tests and website builds do not generate or bundle library docs. To refresh local content:
 
 ```sh
@@ -125,8 +127,13 @@ A fragment that relies on application-specific setup needs that real setup to in
 its types. Libraries can supply a sibling `<page>.context.tsx` file with the imports
 and declarations used by their examples; it refreshes with their docs. Existing
 site compatibility contexts live under `docs/type-contexts/<library>/<framework>/<version>`.
-These are actual public API calls checked by TypeScript, never hand-written tooltip
-labels. Use self-contained examples or context files for accurate inference; an
+Relative imports such as `./registration` must resolve to real `.ts` or `.tsx` files beside the page, or to shared modules under `docs/type-contexts/<library>/<framework>/<version>`. The generator includes these files and their relative dependencies as hidden virtual modules. Missing modules produce a diagnostic naming the library and page.
+
+Compiler diagnostics are validated for every library and version during snapshot compilation. An error in one expression does not suppress hovers for valid symbols elsewhere in the block. Unresolved expressions whose compiler hover is only `any` are excluded individually. Hidden compiler setup remains hidden even when analysis fails. Intentionally invalid examples can declare expected diagnostics with Twoslash `// @errors:` markers. Type caches use a new namespace when this validation policy changes.
+
+Option fragments can supply a sibling `<page>.context.json` or a site compatibility JSON file with `startsWith`, `before`, and `after` entries. These wrap the visible fragment in its real enclosing API call so callback parameters retain contextual types. Generated reference members receive a hidden declaration scope. The snapshot contract test checks the rendered output for actual hover popups in every JavaScript and TypeScript fence across all registered libraries.
+
+These are actual public API calls checked by TypeScript, never hand-written tooltip labels. Use self-contained examples or context files for accurate inference; an
 undefined identifier has no type information for an editor or the docs to display.
 
 ## Catalog presentation

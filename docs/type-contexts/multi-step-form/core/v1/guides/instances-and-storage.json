@@ -1,0 +1,7 @@
+[
+  {
+    "startsWith": "update:",
+    "before": "import { defineMultiStepForm } from '@jfdevelops/multi-step-form-core';\ndefineMultiStepForm({ instances: ['client', 'admin'], steps: { step1: { fields: { email: { defaultValue: '' } } } } }).configure({",
+    "after": "});"
+  }
+]

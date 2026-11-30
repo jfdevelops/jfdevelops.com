@@ -1,0 +1,7 @@
+[
+  {
+    "startsWith": "displayName:",
+    "before": "import { defineResourceLayout } from '@jfdevelops/react-layout';\nconst { createResourceConfig } = defineResourceLayout({ resources: ['containers'], layout: { render: () => null } });\nconst examples = createResourceConfig({ containers: { component: null, overview: { component: null }, create: { component: null } } });\nexamples.createRenderer({ params: { include: { keys: true } }, render: () => null,",
+    "after": "});"
+  }
+]

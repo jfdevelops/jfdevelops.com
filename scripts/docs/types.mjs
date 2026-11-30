@@ -1,11 +1,13 @@
 import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import ts from 'typescript'
 import { completeCodeBlocks, publicImports } from './code-context.mjs'
 import { markdownNodes } from './markdown.mjs'
 
 export function annotateCodeBlocks(markdown, context) {
   let fence
   let previousManagerEnd = -1
+  let activeContext = context
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
   let output = lines
     .map((line, index) => {
@@ -14,6 +16,16 @@ export function annotateCodeBlocks(markdown, context) {
           fence = undefined
         return line
       }
+      if (/^#{1,6}\s/.test(line)) {
+        activeContext = context
+      }
+
+      const migrationVersion = /^\*\*(?:Before|After)\s*\(v?(\d+)/.exec(line)
+
+      if (migrationVersion) {
+        activeContext = context.replace(/\/v\d+(?=\s|$)/, `/v${migrationVersion[1]}`)
+      }
+
       const match = /^( {0,3})(`{3,}|~{3,})([^\s]*)(.*)$/.exec(line)
       if (!match) return line
       fence = { character: match[2][0], length: match[2].length }
@@ -35,7 +47,7 @@ export function annotateCodeBlocks(markdown, context) {
         return `${match[1]}${match[2]}bash${match[4]} tab="${match[3]}" tab-group="package-manager"`
       }
       if (!['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(match[3])) return line
-      return `${line.replace(/\b(?:notwoslash|no-twoslash)\b/g, '').trimEnd()} docs-types=${context}`
+      return `${line.replace(/\b(?:notwoslash|no-twoslash)\b/g, '').trimEnd()} docs-types=${activeContext}`
     })
     .join('\n')
   // CommonMark containers (lists and blockquotes) can prefix a fence with markers.
@@ -84,10 +96,233 @@ export async function addTypeContext(
       } catch (error) {
         if (error.code !== 'ENOENT') throw error
       }
-      const markdown = completeCodeBlocks(await readFile(full, 'utf8'), { imports, prelude })
-      await writeFile(full, annotateCodeBlocks(markdown, context.key))
+      const modules = await addExampleModules(
+        await readFile(full, 'utf8'),
+        full,
+        context,
+        (error) => console.warn(error.message),
+      )
+      let fragments = []
+
+      for (const file of [
+        path.join('docs/type-contexts', context.key, relative.replace(/\.tsx$/, '.json')),
+        full.replace(/\.md$/, '.context.json'),
+      ]) {
+        try {
+          fragments = JSON.parse(await readFile(file, 'utf8'))
+        } catch (error) {
+          if (error.code !== 'ENOENT') {
+            throw error
+          }
+        }
+      }
+
+      const markdown = completeCodeBlocks(modules, {
+        fragments,
+        imports,
+        prelude,
+        reference: relative.startsWith('reference/') ? path.basename(relative, '.tsx') : false,
+      })
+      await writeFile(
+        full,
+        annotateCodeBlocks(markdown, `${context.key} docs-page=${encodeURIComponent(relative)}`),
+      )
     }
   }
+}
+
+// Relative imports in isolated fences need real source modules in the virtual project.
+export async function addExampleModules(markdown, page, context, onError) {
+  let output = markdown
+  const examples = markdownNodes(markdown)
+    .filter(
+      (node) =>
+        node.type === 'code' &&
+        ['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(node.lang),
+    )
+    .map((node) => {
+      const file = ts.createSourceFile(
+        'example.tsx',
+        node.value,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
+      const exports = new Set()
+
+      function binding(name) {
+        if (ts.isIdentifier(name)) {
+          exports.add(name.text)
+        } else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+          for (const element of name.elements) {
+            if (ts.isBindingElement(element)) {
+              binding(element.name)
+            }
+          }
+        }
+      }
+
+      for (const statement of file.statements) {
+        if (
+          !statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)
+        ) {
+          continue
+        }
+
+        if (ts.isVariableStatement(statement)) {
+          for (const declaration of statement.declarationList.declarations) {
+            binding(declaration.name)
+          }
+        } else if (statement.name) {
+          binding(statement.name)
+        }
+      }
+
+      return { code: node.value, exports }
+    })
+
+  for (const node of markdownNodes(markdown).reverse()) {
+    if (
+      node.type !== 'code' ||
+      !['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(node.lang)
+    ) {
+      continue
+    }
+
+    const modules = new Map()
+
+    async function resolveModules(code, directory = '.') {
+      const file = ts.createSourceFile(
+        'example.tsx',
+        code,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
+
+      const dependencies = []
+
+      function visit(node) {
+        if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+          if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+            dependencies.push(node)
+          }
+        } else if (
+          ts.isCallExpression(node) &&
+          node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+          node.arguments.length > 0 &&
+          ts.isStringLiteral(node.arguments[0])
+        ) {
+          dependencies.push({ moduleSpecifier: node.arguments[0] })
+        }
+
+        ts.forEachChild(node, visit)
+      }
+
+      visit(file)
+
+      for (const statement of dependencies) {
+        if (!statement.moduleSpecifier.text.startsWith('.')) {
+          continue
+        }
+
+        const name = path.posix.normalize(
+          path.posix.join(directory, statement.moduleSpecifier.text),
+        )
+        if (modules.has(name)) {
+          continue
+        }
+
+        let content
+        for (const extension of ['.ts', '.tsx']) {
+          const relative = name.replace(/\.(?:tsx?|jsx?)$/, '') + extension
+          const candidates = [
+            path.resolve(path.dirname(page), relative),
+            path.resolve('docs/type-contexts', context.key, relative),
+          ]
+
+          for (const candidate of candidates) {
+            try {
+              content = { name: relative, code: await readFile(candidate, 'utf8') }
+              break
+            } catch (error) {
+              if (error.code !== 'ENOENT') {
+                throw error
+              }
+            }
+          }
+
+          if (content) {
+            break
+          }
+        }
+
+        if (!content && ts.isImportDeclaration(statement)) {
+          const bindings = statement.importClause?.namedBindings
+          const names =
+            bindings && ts.isNamedImports(bindings)
+              ? bindings.elements.map((element) => (element.propertyName ?? element.name).text)
+              : []
+          const matches = examples.filter(
+            (example) => names.length && names.every((name) => example.exports.has(name)),
+          )
+
+          if (matches.length === 1) {
+            content = { name: `${name}.tsx`, code: matches[0].code }
+          }
+        }
+
+        if (!content) {
+          throw new Error(
+            `${context.key}: ${page}: missing example module ${statement.moduleSpecifier.text}`,
+          )
+        }
+
+        modules.set(name, content)
+        await resolveModules(content.code, path.posix.dirname(content.name))
+      }
+    }
+
+    // Explicit multi-file examples already supply their own virtual modules.
+    if (node.value.includes('// @filename:')) {
+      continue
+    }
+
+    const before = markdown.slice(0, node.position.start.offset)
+    const previousFence = before.lastIndexOf('```')
+    const filenames = [...before.slice(Math.max(previousFence, 0)).matchAll(/`([^`\n]+\.tsx?)`/g)]
+    const filename = filenames.at(-1)?.[1] ?? 'index.tsx'
+    try {
+      await resolveModules(node.value, path.posix.dirname(filename))
+    } catch (error) {
+      if (!onError) {
+        throw error
+      }
+
+      onError(error)
+      continue
+    }
+    if (!modules.size) {
+      continue
+    }
+
+    const start = node.position.start.offset
+    const end = output.indexOf('\n', start) + 1
+    const prefix = [...modules.values()]
+      .map((file) => `// @filename: ${file.name}\n${file.code}`)
+      .join('\n')
+    const continuation = markdown
+      .slice(markdown.lastIndexOf('\n', start - 1) + 1, start)
+      .replace(/[^\s>]/g, ' ')
+    const setup = `${prefix}\n// @filename: ${filename}\n// ---cut---\n`
+      .split('\n')
+      .slice(0, -1)
+      .map((line) => `${continuation}${line}\n`)
+      .join('')
+    output = output.slice(0, end) + setup + output.slice(end)
+  }
+
+  return output
 }
 
 async function readJson(file) {
@@ -106,12 +341,50 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
     } catch (error) {
       if (error.code !== 'ENOENT') throw error
     }
+    let builtPackages = false
+
     for (const directory of ['.', ...packages]) {
       const pkg =
         directory === '.'
           ? rootPackage
           : await readJson(path.join(checkout, directory, 'package.json'))
-      const entry = path.join(checkout, directory, 'src/index.ts')
+      let entry = path.join(checkout, directory, 'src/index.ts')
+      const configFile = path.join(checkout, directory, 'tsconfig.json')
+      let packageOptions = {}
+
+      if (ts.sys.fileExists(configFile)) {
+        const config = ts.readConfigFile(configFile, ts.sys.readFile)
+        packageOptions = ts.parseJsonConfigFileContent(
+          config.config,
+          ts.sys,
+          path.dirname(configFile),
+        ).options
+      }
+
+      // Package-private aliases can have different meanings in each workspace.
+      // Use the package's own declaration build rather than flattening those aliases.
+      if (packages.length && Object.keys(packageOptions.paths ?? {}).length) {
+        if (!builtPackages) {
+          const marker = path.join(checkout, '.site-docs-declarations-v1')
+
+          try {
+            await access(marker)
+          } catch {
+            await run('pnpm', ['--filter', './packages/*', '-r', 'run', 'build'], checkout)
+            await writeFile(marker, library.commit)
+          }
+
+          builtPackages = true
+        }
+
+        if (!pkg.types) {
+          throw new Error(`Package ${pkg.name} needs a types entry for docs declaration analysis`)
+        }
+
+        entry = path.join(checkout, directory, pkg.types)
+        await access(entry)
+      }
+
       try {
         await access(entry)
         paths[pkg.name] = [entry]
@@ -119,8 +392,19 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
         if (error.code !== 'ENOENT') throw error
       }
     }
+    const manifest = await readJson(path.join(checkout, 'docs/docs.json')).catch((error) => {
+      if (error.code !== 'ENOENT') {
+        throw error
+      }
+
+      return undefined
+    })
+    const frameworkPackage = manifest?.frameworks
+      .find((entry) => entry.id === framework.id)
+      ?.versions.find((entry) => entry.id === version.id)?.package?.name
+
     return {
-      packageName: library.packageName,
+      packageName: frameworkPackage ?? library.packageName,
       key: `${library.slug}/${framework.id}/${version.id}`,
       cacheKey: `${library.commit}/${library.slug}/${framework.id}/${version.id}`,
       cwd: checkout,

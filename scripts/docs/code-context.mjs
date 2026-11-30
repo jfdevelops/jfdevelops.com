@@ -40,7 +40,10 @@ export function missingIdentifiers(code) {
   return names
 }
 
-export function completeCodeBlocks(markdown, { imports = {}, prelude = '' } = {}) {
+export function completeCodeBlocks(
+  markdown,
+  { imports = {}, prelude = '', reference = false, fragments = [] } = {},
+) {
   markdown = markdown.replace(/\r\n/g, '\n')
   const fences = []
   for (const node of markdownNodes(markdown)) {
@@ -110,25 +113,94 @@ export function completeCodeBlocks(markdown, { imports = {}, prelude = '' } = {}
         resolve(statement.code)
       }
     }
-    resolve(code)
+    const fragment = fragments.find((entry) => code.trimStart().startsWith(entry.startsWith))
+    resolve(`${fragment?.before ?? ''}\n${code}\n${fragment?.after ?? ''}`)
     const context = [...selected]
       .reverse()
       .map((statement) => statement.code)
       .join('\n')
     // Leave the authored fence and body byte-for-byte intact. Only insert the
     // hidden setup, using the container's continuation prefix on every line.
-    const hiddenSetup = selected.size
-      ? `${context}\n// ---cut---\n`
-          .split('\n')
-          .slice(0, -1)
-          .map((line) => `${fence.prefix + line}\n`)
-          .join('')
+    const member =
+      reference &&
+      /^(?:(?:readonly|static|protected|public|private|abstract|get|set)\s+)*(?:[\w$]+|\[[^\n]+\])\??\s*(?:[:(]|<[\s\S]*?>\s*\()/.test(
+        code.trim(),
+      )
+    const builtins = new Set([
+      'Array',
+      'ReadonlyArray',
+      'Record',
+      'ReturnType',
+      'Parameters',
+      'Partial',
+      'Required',
+      'Readonly',
+      'Pick',
+      'Omit',
+      'Exclude',
+      'Extract',
+      'NonNullable',
+      'Awaited',
+      'ConstructorParameters',
+      'InstanceType',
+      'Promise',
+      'Map',
+      'Set',
+      'Function',
+      'Date',
+      'Error',
+      'RegExp',
+      'String',
+      'Number',
+      'Boolean',
+      'Object',
+      'Symbol',
+    ])
+    const parameters = member
+      ? [...missingIdentifiers(code)].filter(
+          (name) =>
+            /^[A-Z]/.test(name) &&
+            !builtins.has(name) &&
+            !imports[name] &&
+            !setup.some((statement) => statement.names.includes(name)),
+        )
+      : []
+    const owner =
+      typeof reference === 'string' && /^[A-Za-z_$][\w$]*$/.test(reference)
+        ? reference
+        : 'Reference'
+    const wrapper = member
+      ? `declare class ${owner}${parameters.length ? `<${parameters.join(', ')}>` : ''} {`
       : ''
+    const typeExpression =
+      reference &&
+      /^[A-Z][\w$]*</.test(code.trim()) &&
+      sourceFile(`type Example = ${code}`).parseDiagnostics.length === 0
+    const opening = fragment?.before ?? (typeExpression ? 'type Example = ' : wrapper)
+    const ending = fragment?.after ?? (typeExpression ? ';' : member ? '}' : '')
+    const hiddenSetup =
+      selected.size || opening
+        ? `${context}${opening ? `\n${opening}` : ''}\n// ---cut---\n`
+            .split('\n')
+            .slice(0, -1)
+            .map((line) => `${fence.prefix + line}\n`)
+            .join('')
+        : ''
     const remainder = /\btwoslash\b/.test(fence[3])
       ? fence.remainder
       : fence.remainder.replace(/^([\s>]*\/\/\s*)\^\?/gm, '$1Type:')
     if (!hiddenSetup && remainder === fence.remainder) continue
-    const completed = fence.opening + hiddenSetup + remainder
+    const closing = ending
+      ? `${fence.prefix}// ---cut-start---\n${ending
+          .split('\n')
+          .map((line) => fence.prefix + line)
+          .join('\n')}\n${fence.prefix}// ---cut-end---\n`
+      : ''
+    const closingOffset = remainder.lastIndexOf('\n')
+    const body = ending
+      ? remainder.slice(0, closingOffset + 1) + closing + remainder.slice(closingOffset + 1)
+      : remainder
+    const completed = fence.opening + hiddenSetup + body
     markdown =
       markdown.slice(0, fence.index) + completed + markdown.slice(fence.index + fence[0].length)
   }
@@ -139,7 +211,18 @@ export function publicImports(context) {
   if (!context.packageName) return {}
   const options = ts.convertCompilerOptionsFromJson(context.compilerOptions, context.cwd).options
   const filename = `${context.cwd.replaceAll('\\', '/')}/__docs_imports__.tsx`
-  const content = `import * as Library from ${JSON.stringify(context.packageName)}`
+  const modules = [
+    ...new Set([
+      context.packageName,
+      ...Object.keys(context.compilerOptions.paths ?? {}).filter(
+        (name) => name.startsWith('@jfdevelops/') && !name.includes('*'),
+      ),
+      'react',
+    ]),
+  ]
+  const content = modules
+    .map((name, index) => `import * as Library${index} from ${JSON.stringify(name)}`)
+    .join('\n')
   const host = ts.createCompilerHost(options)
   const original = host.getSourceFile.bind(host)
   host.getSourceFile = (name, languageVersion, ...rest) =>
@@ -149,13 +232,21 @@ export function publicImports(context) {
   const program = ts.createProgram([filename], options, host)
   const checker = program.getTypeChecker()
   const file = program.getSourceFile(filename)
-  const symbol = checker.getSymbolAtLocation(file.statements[0].moduleSpecifier)
-  return symbol
-    ? Object.fromEntries(
-        checker
-          .getExportsOfModule(symbol)
-          .filter((symbol) => symbol.name !== 'default')
-          .map((symbol) => [symbol.name, context.packageName]),
-      )
-    : {}
+  const imports = {}
+
+  for (const [index, statement] of file.statements.entries()) {
+    const symbol = checker.getSymbolAtLocation(statement.moduleSpecifier)
+
+    if (!symbol) {
+      continue
+    }
+
+    for (const exported of checker.getExportsOfModule(symbol)) {
+      if (exported.name !== 'default') {
+        imports[exported.name] ??= modules[index]
+      }
+    }
+  }
+
+  return imports
 }
