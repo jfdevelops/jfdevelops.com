@@ -15,12 +15,13 @@ function isReferenceMember(code) {
     declaration.members.length > 0 &&
     declaration.members.every(
       (member) =>
-        (ts.isPropertyDeclaration(member) ||
+        ts.isConstructorDeclaration(member) ||
+        ts.isGetAccessorDeclaration(member) ||
+        ts.isSetAccessorDeclaration(member) ||
+        ((ts.isPropertyDeclaration(member) ||
           ts.isMethodDeclaration(member) ||
-          ts.isGetAccessorDeclaration(member) ||
-          ts.isSetAccessorDeclaration(member) ||
           ts.isIndexSignatureDeclaration(member)) &&
-        member.type,
+          member.type),
     )
   )
 }

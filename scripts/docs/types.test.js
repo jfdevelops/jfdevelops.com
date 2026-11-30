@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -381,4 +381,59 @@ it('uses migration versions for list and blockquote fences, including nested lab
       .filter((node) => node.type === 'code')
       .map((node) => node.meta),
   ).toEqual(['docs-types=library/react/v3', 'docs-types=library/react/v4'])
+})
+
+it('retains typed constructor and setter hovers in generated reference signatures', async () => {
+  const { markdownNodes } = await import('./markdown.mjs')
+  const transformer = createTypeTransformer({
+    key: 'test/react/v1',
+    cacheKey: 'test-accessors',
+    cwd: process.cwd(),
+    compilerOptions: { strict: true },
+  })
+
+  for (const code of ['constructor(value: number);', 'set value(next: number);']) {
+    const markdown = completeCodeBlocks(`\`\`\`ts\n${code}\n\`\`\``, { reference: 'Example' })
+    const scope = { options: { lang: 'ts', meta: { __raw: 'docs-types=test/react/v1' } }, meta: {} }
+    const visible = transformer.preprocess.call(
+      scope,
+      markdownNodes(markdown).find((node) => node.type === 'code').value,
+    )
+    expect(visible.trim()).toBe(code)
+    expect(
+      scope.meta.twoslash.nodes.some(
+        (node) => node.type === 'hover' && node.text.includes(': number'),
+      ),
+    ).toBe(true)
+  }
+})
+
+it('keeps reference data declarations separate from createError option-fragment context', async () => {
+  const fragments = JSON.parse(
+    await readFile(
+      'docs/type-contexts/create-error/agnostic/v0/reference/interfaces/CreateErrorConfig.json',
+      'utf8',
+    ),
+  )
+  const markdown = completeCodeBlocks('```ts\ndata: object;\n```', {
+    reference: 'CreateErrorConfig',
+    fragments,
+  })
+  const { markdownNodes } = await import('./markdown.mjs')
+  const transformer = createTypeTransformer({
+    key: 'test/react/v1',
+    cacheKey: 'test-data-property',
+    cwd: process.cwd(),
+    compilerOptions: { strict: true },
+  })
+  const scope = { options: { lang: 'ts', meta: { __raw: 'docs-types=test/react/v1' } }, meta: {} }
+  transformer.preprocess.call(
+    scope,
+    markdownNodes(markdown).find((node) => node.type === 'code').value,
+  )
+  expect(
+    scope.meta.twoslash.nodes.some(
+      (node) => node.type === 'hover' && node.text.includes('.data: object'),
+    ),
+  ).toBe(true)
 })
