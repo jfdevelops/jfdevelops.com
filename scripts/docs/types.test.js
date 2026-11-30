@@ -191,7 +191,11 @@ it('builds package declarations when workspace source uses private aliases', asy
     await writeFile(path.join(directory, 'packages/core/src/index.ts'), 'export {}')
     await writeFile(
       path.join(directory, 'packages/core/package.json'),
-      JSON.stringify({ name: 'test-core', types: 'dist/index.d.ts' }),
+      JSON.stringify({
+        name: 'test-core',
+        types: 'dist/index.d.ts',
+        exports: { './headless': { types: './dist/headless.d.ts' } },
+      }),
     )
     await writeFile(
       path.join(directory, 'packages/core/tsconfig.json'),
@@ -200,6 +204,10 @@ it('builds package declarations when workspace source uses private aliases', asy
     const run = async (...arguments_) => {
       calls.push(arguments_)
       await mkdir(path.join(directory, 'packages/core/dist'))
+      await writeFile(
+        path.join(directory, 'packages/core/dist/headless.d.ts'),
+        'export declare const headless: string;',
+      )
       await writeFile(
         path.join(directory, 'packages/core/dist/index.d.ts'),
         'export declare const value: string;',
@@ -216,6 +224,9 @@ it('builds package declarations when workspace source uses private aliases', asy
     expect(calls).toHaveLength(1)
     expect(context.compilerOptions.paths['test-core']).toEqual([
       path.join(directory, 'packages/core/dist/index.d.ts'),
+    ])
+    expect(context.compilerOptions.paths['test-core/headless']).toEqual([
+      path.join(directory, 'packages/core/dist/headless.d.ts'),
     ])
   } finally {
     await rm(directory, { recursive: true, force: true })

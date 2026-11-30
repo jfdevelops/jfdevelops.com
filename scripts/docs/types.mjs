@@ -395,6 +395,23 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
       try {
         await access(entry)
         paths[pkg.name] = [entry]
+
+        for (const [subpath, target] of Object.entries(pkg.exports ?? {})) {
+          if (
+            !subpath.startsWith('./') ||
+            subpath === './package.json' ||
+            typeof target !== 'object' ||
+            !target?.types
+          ) {
+            continue
+          }
+
+          const declaration = path.join(checkout, directory, target.types)
+
+          if (ts.sys.fileExists(declaration)) {
+            paths[`${pkg.name}/${subpath.slice(2)}`] = [declaration]
+          }
+        }
       } catch (error) {
         if (error.code !== 'ENOENT') throw error
       }
