@@ -20,7 +20,7 @@ describe('registerLibrary', () => {
     const result = registerLibrary(sources, input)
 
     expect(result.id).toBe('new-library')
-    expect(result.definition).toContain("'skills', 'new-library']")
+    expect(result.definition).toMatch(/'new-library'\s*\]/)
     expect(result.libraries).toContain('  PackageIcon,\n')
     expect(result.libraries).toContain(
       [

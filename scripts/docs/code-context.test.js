@@ -55,3 +55,16 @@ it('preserves list and blockquote containers when inserting hidden context', asy
     expect(completeCodeBlocks(input)).toBe(input)
   }
 })
+
+it('keeps control flow and ordinary calls outside reference declaration wrappers', () => {
+  for (const code of [
+    'if (ready) { run(); }',
+    'for (const item of items) { consume(item); }',
+    'while (ready) { tick(); }',
+    'do { tick(); } while (ready);',
+    'run();',
+  ]) {
+    const markdown = `\`\`\`ts\n${code}\n\`\`\``
+    expect(completeCodeBlocks(markdown, { reference: 'Example' })).toBe(markdown)
+  }
+})

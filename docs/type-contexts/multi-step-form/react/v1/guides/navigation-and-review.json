@@ -1,0 +1,7 @@
+[
+  {
+    "startsWith": "if (registration.",
+    "before": "import { useState } from 'react';\nfunction useRegistrationNavigation() { const [, setStep] = useState<'step1' | 'step2'>('step1');",
+    "after": "}"
+  }
+]

@@ -5,6 +5,7 @@ import {
   LayoutTemplateIcon,
   type LucideIcon,
   TerminalIcon,
+  WrenchIcon,
 } from 'lucide-react'
 import { type DocsPackageId, resources } from '@/routes/docs/-utils/definition'
 
@@ -153,6 +154,17 @@ groups.developerTools.addLibrary({
   description: 'Portable agent skills, shared conventions, and package-owned skill discovery.',
   icon: BrainCircuitIcon,
   repository: 'https://github.com/jfdevelops/skills',
+})
+
+groups.developerTools.addLibrary({
+  packageName: '@jfdevelops/devtools-kit',
+  title: 'Devtools Kit',
+  description: 'Framework-agnostic building blocks for library devtools.',
+  icon: WrenchIcon,
+  repository: 'https://github.com/jfdevelops/devtools',
+  docs: {
+    package: 'packages/devtools-kit',
+  },
 })
 
 export const libraryGroups = groups

@@ -1,0 +1,17 @@
+[
+  {
+    "startsWith": "data: {",
+    "before": "createError({ definition, message: ({ data, implementation }) => implementation(data),",
+    "after": "});"
+  },
+  {
+    "startsWith": "properties:",
+    "before": "createError({ definition, data: { property: 'context', resolve: ({ input }) => input }, message: ({ data, implementation }) => implementation(data),",
+    "after": "});"
+  },
+  {
+    "startsWith": "toJSON:",
+    "before": "createError({ definition, data: { property: 'context', resolve: ({ input }) => input }, message: ({ data, implementation }) => implementation(data),",
+    "after": "});"
+  }
+]

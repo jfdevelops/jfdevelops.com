@@ -15,7 +15,8 @@ for (const source of config.libraries) {
     const pointer = JSON.parse(await readFile(`.docs-snapshots/${source.id}/current.json`, 'utf8'))
     if (
       pointer.sourceCommit !== stdout.split(/\s+/)[0] ||
-      pointer.renderer !== process.env.GITHUB_SHA
+      pointer.renderer !== process.env.GITHUB_SHA ||
+      pointer.typeValidation !== 6
     )
       changed = true
   } catch (error) {

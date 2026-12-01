@@ -1,0 +1,7 @@
+[
+  {
+    "startsWith": "isComplete:",
+    "before": "import { defineMultiStepForm } from '@jfdevelops/react-multi-step-form';\ndefineMultiStepForm({ steps: { step1: { fields: { firstName: { defaultValue: '' }, email: { defaultValue: '' } },",
+    "after": "} } });"
+  }
+]

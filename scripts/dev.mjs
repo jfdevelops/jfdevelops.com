@@ -34,8 +34,8 @@ if (!(process.env.VITE_DOCS_SNAPSHOT_ORIGIN ?? environment.VITE_DOCS_SNAPSHOT_OR
       )
       await readFile(`.docs-snapshots/${library.id}/snapshots/${pointer.revision}/manifest.json`)
       const latest = await mainCommit(library.repository)
-      if (latest && pointer.sourceCommit !== latest) {
-        console.log(`Docs for ${library.id} are behind main.`)
+      if (pointer.typeValidation !== 6 || (latest && pointer.sourceCommit !== latest)) {
+        console.log(`Docs for ${library.id} need a snapshot refresh.`)
         refreshSnapshots = true
       }
     } catch {
@@ -44,14 +44,20 @@ if (!(process.env.VITE_DOCS_SNAPSHOT_ORIGIN ?? environment.VITE_DOCS_SNAPSHOT_OR
   }
   if (refreshSnapshots) {
     console.log('Preparing local docs snapshots. This may take several minutes.')
-    for (const script of ['scripts/generate-doc-sources.mjs', 'scripts/docs/export.mjs']) {
-      await new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [script], { stdio: 'inherit', env: process.env })
-        child.once('error', reject)
-        child.once('exit', (code) =>
-          code === 0 ? resolve() : reject(new Error(`${script} failed (${code})`)),
-        )
-      })
+    try {
+      for (const script of ['scripts/generate-doc-sources.mjs', 'scripts/docs/export.mjs']) {
+        await new Promise((resolve, reject) => {
+          const child = spawn(process.execPath, [script], { stdio: 'inherit', env: process.env })
+          child.once('error', reject)
+          child.once('exit', (code) =>
+            code === 0 ? resolve() : reject(new Error(`${script} failed (${code})`)),
+          )
+        })
+      }
+    } catch (error) {
+      console.warn(
+        `Docs refresh failed: ${error.message}. Continuing with existing local snapshots.`,
+      )
     }
   }
   snapshots = await serveDocsSnapshots()
