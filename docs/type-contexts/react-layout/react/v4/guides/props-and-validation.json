@@ -1,0 +1,12 @@
+[
+  {
+    "startsWith": "options:",
+    "before": "import { defineResourceLayout } from '@jfdevelops/react-layout';\nimport { z } from 'zod';\ndefineResourceLayout({ resources: ['users'],",
+    "after": "layout: { render: () => null } });"
+  },
+  {
+    "startsWith": "props:",
+    "before": "import { defineResourceLayout } from '@jfdevelops/react-layout';\ndefineResourceLayout({ resources: ['users'], layout: {",
+    "after": "render: () => null } });"
+  }
+]

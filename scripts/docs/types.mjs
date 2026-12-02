@@ -315,17 +315,24 @@ export async function addExampleModules(markdown, page, context, onError) {
 
     const start = node.position.start.offset
     const end = output.indexOf('\n', start) + 1
+    const depth = Math.max(
+      ...[filename, ...[...modules.values()].map((file) => file.name)].map(
+        (name) => (/^(?:\.\.\/)+/.exec(name)?.[0] ?? '').split('../').length - 1,
+      ),
+    )
+    const virtualRoot = 'docs/'.repeat(depth)
     const prefix = [...modules.values()]
-      .map((file) => `// @filename: ${file.name}\n${file.code}`)
+      .map((file) => `// @filename: ${path.posix.normalize(virtualRoot + file.name)}\n${file.code}`)
       .join('\n')
     const continuation = markdown
       .slice(markdown.lastIndexOf('\n', start - 1) + 1, start)
       .replace(/[^\s>]/g, ' ')
-    const setup = `${prefix}\n// @filename: ${filename}\n// ---cut---\n`
-      .split('\n')
-      .slice(0, -1)
-      .map((line) => `${continuation}${line}\n`)
-      .join('')
+    const setup =
+      `${prefix}\n// @filename: ${path.posix.normalize(virtualRoot + filename)}\n// ---cut---\n`
+        .split('\n')
+        .slice(0, -1)
+        .map((line) => `${continuation}${line}\n`)
+        .join('')
     output = output.slice(0, end) + setup + output.slice(end)
   }
 
