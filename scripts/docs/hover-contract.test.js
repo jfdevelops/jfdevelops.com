@@ -42,7 +42,7 @@ snapshotTest(
     expect(component?.content).toMatch(/Element|ResourceLayoutComponent/)
     expect(resource?.content).toContain('resource: "users"')
     expect(resource?.content).not.toContain('resource: string')
-    expect(page.toc.some((heading) => heading.title === 'Create pages')).toBe(true)
+    expect(page.toc.some((heading) => heading.title === 'Create a page')).toBe(true)
     expect(page.toc.every((heading) => !heading.title.includes('[object Object]'))).toBe(true)
   },
 )
@@ -168,7 +168,7 @@ coverageTest(
             expect(actual.length, location).toBe(expected)
 
             for (const [index, block] of actual.entries()) {
-              expect(hasPopup(block), `${location}, block ${index + 1}`).toBe(true)
+              expect.soft(hasPopup(block), `${location}, block ${index + 1}`).toBe(true)
             }
           }
         }

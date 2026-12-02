@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { completeCodeBlocks, publicImports } from './code-context.mjs'
+import { markdownNodes } from './markdown.mjs'
 import { createTypeTransformer } from './type-transformer.ts'
 import { addExampleModules, annotateCodeBlocks, prepareTypeContext } from './types.mjs'
 
@@ -249,6 +250,29 @@ it('resolves imports relative to the tutorial filename, including lazy imports',
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+it('keeps parent-relative virtual modules inside the Twoslash directory', async () => {
+  const markdown =
+    "```tsx\nexport const layout = { title: 'Users' };\n```\n\nCreate `page.tsx`:\n\n```tsx\nimport { layout } from '../layout/base';\nconst title = layout.title;\n```"
+  const result = await addExampleModules(markdown, 'guide.md', { key: 'test/react/v1' })
+  const code = markdownNodes(result)
+    .filter((node) => node.type === 'code')
+    .at(-1).value
+  const transformer = createTypeTransformer({
+    key: 'test/react/v1',
+    cacheKey: 'test-parent-modules',
+    cwd: process.cwd(),
+    compilerOptions: { strict: true },
+  })
+  const scope = { options: { lang: 'tsx', meta: { __raw: 'docs-types=test/react/v1' } }, meta: {} }
+
+  expect(code).toContain('// @filename: layout/base.tsx')
+  expect(code).toContain('// @filename: docs/page.tsx')
+  transformer.preprocess.call(scope, code)
+  expect(
+    scope.meta.twoslash.nodes.some((node) => node.type === 'hover' && node.text.includes('title')),
+  ).toBe(true)
 })
 
 it('provides hovers for JavaScript blocks and language aliases', () => {
