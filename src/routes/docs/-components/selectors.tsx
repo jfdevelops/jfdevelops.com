@@ -12,6 +12,7 @@ import {
   type DocsVersion,
   getDefaultVersion,
   getStatusLabel,
+  getVersionIds,
 } from '@/routes/docs/-utils/registry'
 
 const frameworkLogos: Record<string, string> = {
@@ -29,8 +30,8 @@ const frameworkLogos: Record<string, string> = {
   core: 'javascript',
 }
 
-function resolveFrameworkPresentation(framework: DocsFramework) {
-  const id = framework.id.toLowerCase()
+function resolveFrameworkPresentation(frameworkId: string, framework: DocsFramework) {
+  const id = frameworkId.toLowerCase()
   const title = framework.title.toLowerCase()
   const isVanilla =
     id === 'agnostic' ||
@@ -50,8 +51,14 @@ function resolveFrameworkPresentation(framework: DocsFramework) {
   }
 }
 
-function FrameworkValue({ framework }: { framework: DocsFramework }) {
-  const presentation = resolveFrameworkPresentation(framework)
+function FrameworkValue({
+  frameworkId,
+  framework,
+}: {
+  frameworkId: string
+  framework: DocsFramework
+}) {
+  const presentation = resolveFrameworkPresentation(frameworkId, framework)
 
   return (
     <span className="flex items-center gap-2">
@@ -98,30 +105,34 @@ function VersionValue({ version }: { version: DocsVersion }) {
 }
 
 type SelectorsProps = {
-  frameworks: DocsFramework[]
-  framework: DocsFramework
-  version: DocsVersion
-  onSwitch: (framework: DocsFramework, version: DocsVersion) => void
+  frameworks: Record<string, DocsFramework>
+  frameworkId: string
+  versionId: string
+  onSwitch: (frameworkId: string, versionId: string) => void
 }
 
-export function Selectors({ frameworks, framework, version, onSwitch }: SelectorsProps) {
+export function Selectors({ frameworks, frameworkId, versionId, onSwitch }: SelectorsProps) {
+  const framework = frameworks[frameworkId]
+  const version = framework.versions[versionId]
+  const frameworkIds = Object.keys(frameworks).sort()
+  const versionIds = getVersionIds(framework)
+
   return (
     <div className="flex flex-col gap-2 pb-2">
       <Select
-        readOnly={frameworks.length === 1}
-        value={framework.id}
-        items={frameworks.map((entry) => ({
-          value: entry.id,
-          label: resolveFrameworkPresentation(entry).title,
+        readOnly={frameworkIds.length === 1}
+        value={frameworkId}
+        items={frameworkIds.map((id) => ({
+          value: id,
+          label: resolveFrameworkPresentation(id, frameworks[id]).title,
         }))}
         onValueChange={(value) => {
-          const selected = frameworks.find((entry) => entry.id === value)
+          const selected = value && Object.hasOwn(frameworks, value) ? frameworks[value] : undefined
 
-          if (selected) {
+          if (selected && value) {
             onSwitch(
-              selected,
-              selected.versions.find((candidate) => candidate.id === version.id) ??
-                getDefaultVersion(selected),
+              value,
+              Object.hasOwn(selected.versions, versionId) ? versionId : getDefaultVersion(selected),
             )
           }
         }}
@@ -131,36 +142,34 @@ export function Selectors({ frameworks, framework, version, onSwitch }: Selector
           className="h-9 w-full border-fd-border bg-fd-background text-sm text-fd-foreground data-[size=default]:h-9"
         >
           <SelectValue>
-            <FrameworkValue framework={framework} />
+            <FrameworkValue frameworkId={frameworkId} framework={framework} />
           </SelectValue>
         </SelectTrigger>
         <SelectContent
           alignItemWithTrigger={false}
           className="border border-fd-border bg-fd-popover p-1 text-fd-popover-foreground"
         >
-          {frameworks.map((entry) => (
+          {frameworkIds.map((id) => (
             <SelectItem
-              key={entry.id}
-              value={entry.id}
+              key={id}
+              value={id}
               className="py-2 text-sm data-highlighted:bg-fd-accent data-highlighted:text-fd-accent-foreground"
             >
-              <FrameworkValue framework={entry} />
+              <FrameworkValue frameworkId={id} framework={frameworks[id]} />
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
 
       <Select
-        value={version.id}
-        items={framework.versions.map((entry) => ({
-          value: entry.id,
-          label: `${entry.label} ${getStatusLabel(entry.status)}`,
+        value={versionId}
+        items={versionIds.map((id) => ({
+          value: id,
+          label: `${framework.versions[id].label} ${getStatusLabel(framework.versions[id].status)}`,
         }))}
         onValueChange={(value) => {
-          const selected = framework.versions.find((entry) => entry.id === value)
-
-          if (selected) {
-            onSwitch(framework, selected)
+          if (value && Object.hasOwn(framework.versions, value)) {
+            onSwitch(frameworkId, value)
           }
         }}
       >
@@ -176,13 +185,13 @@ export function Selectors({ frameworks, framework, version, onSwitch }: Selector
           alignItemWithTrigger={false}
           className="border border-fd-border bg-fd-popover p-1 text-fd-popover-foreground"
         >
-          {framework.versions.map((entry) => (
+          {versionIds.map((id) => (
             <SelectItem
-              key={entry.id}
-              value={entry.id}
+              key={id}
+              value={id}
               className="py-2 text-sm data-highlighted:bg-fd-accent data-highlighted:text-fd-accent-foreground"
             >
-              <VersionValue version={entry} />
+              <VersionValue version={framework.versions[id]} />
             </SelectItem>
           ))}
         </SelectContent>

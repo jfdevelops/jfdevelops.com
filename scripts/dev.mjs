@@ -30,11 +30,11 @@ if (!(process.env.VITE_DOCS_SNAPSHOT_ORIGIN ?? environment.VITE_DOCS_SNAPSHOT_OR
   for (const library of config.libraries) {
     try {
       const pointer = JSON.parse(
-        await readFile(`.docs-snapshots/${library.id}/current.json`, 'utf8'),
+        await readFile(`.docs-snapshots/${library.id}/current-v2.json`, 'utf8'),
       )
       await readFile(`.docs-snapshots/${library.id}/snapshots/${pointer.revision}/manifest.json`)
       const latest = await mainCommit(library.repository)
-      if (pointer.typeValidation !== 6 || (latest && pointer.sourceCommit !== latest)) {
+      if (pointer.typeValidation !== 7 || (latest && pointer.sourceCommit !== latest)) {
         console.log(`Docs for ${library.id} need a snapshot refresh.`)
         refreshSnapshots = true
       }

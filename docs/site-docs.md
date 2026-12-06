@@ -54,12 +54,11 @@ React render tree: component names, text, safe props, highlighted tokens, and ty
 information. The deployed viewer maps those names to its own Fumadocs components.
 It does not evaluate MDX code in a request.
 
-Immutable pages and metadata are uploaded to R2 first, under
-`<library>/snapshots/<revision>/`. Each library's `<library>/current.json` pointer is
-written last, so readers never see a pointer to a partial snapshot. The site reads the
-pointer at runtime, independently of its own deployment. Old snapshots stay available
-for readers and fallback. Pull requests generate and upload a test artifact but cannot
-publish pointers.
+Immutable pages and metadata are uploaded to R2 first, under `<library>/snapshots/<revision>/`. Each library's `<library>/current-v2.json` pointer is written last, so readers never see a pointer to a partial snapshot. The site reads the pointer at runtime, independently of its own deployment. Old snapshots stay available for readers and fallback. Pull requests generate and upload a test artifact but cannot publish pointers.
+
+Snapshot manifest schema 2 stores frameworks and versions as objects keyed by ID. Pages are nested objects matching their source folders: `library.frameworks.react.versions.v4.pages.guides['resource-layouts']` and `pages.overview`. Page leaves contain `file`, `title`, and `headings`; a folder's `index.md` is stored as its `index` child. Public page IDs and URLs keep slash-separated paths. Navigation trees and heading lists remain ordered arrays. Version selectors explicitly sort the current version first, then remaining majors in descending order; framework selectors sort by ID.
+
+The reader normalizes legacy schema-1 manifests into the keyed shape and uses `<library>/current.json` until a v2 pointer is published. The new workflow only promotes v2 pointers, leaving legacy pointers available to older site deployments. Its immutable cache uses a separate namespace so normalized manifests cannot affect older readers. Snapshot reuse requires the manifest and every expected page file locally; downloading pointers alone does not make a snapshot reusable.
 
 Until a registered library has a successful snapshot, its docs are unavailable rather
 than served from fabricated metadata.

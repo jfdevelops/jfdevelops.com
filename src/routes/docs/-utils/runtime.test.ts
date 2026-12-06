@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { serveDocsRequest } from './edge'
+import { docEntries } from './pages'
 import { createRuntimeDocs, type SnapshotCache } from './runtime'
 
 function fixture() {
@@ -29,43 +30,47 @@ function fixture() {
       description: 'Sample docs.',
       repository: repositories[0].repository,
       commit: revision[0].repeat(40),
-      pageCount: 1,
-      frameworks: [
-        {
-          id: 'react',
+      pageCount: 3,
+      frameworks: {
+        react: {
           title: 'React',
           defaultVersion: 'v1',
-          versions: [
-            {
-              id: 'v1',
+          versions: {
+            v1: {
               label: 'v1',
               status: 'current',
               path: 'framework/react/v1',
               endpointVersion: '1.0.0',
               defaultPage: 'overview',
-              pages: [{ id: 'overview', file: 'overview.md', title: 'Overview', headings: [] }],
+              pages: {
+                overview: { file: 'overview.md', title: 'Overview', headings: [] },
+                guides: {
+                  index: { file: 'guides/index.md', title: 'Guides', headings: [] },
+                  setup: { file: 'guides/setup.md', title: 'Setup', headings: [] },
+                },
+              },
               tree: {
                 name: 'Sample',
                 children: [{ type: 'page', name: 'Overview', url: '/docs/sample/react/v1' }],
               },
             },
-          ],
+          },
         },
-      ],
+      },
     }
   }
   const read = vi.fn(async (path: string): Promise<unknown> => {
-    if (path.endsWith('/current.json'))
-      return { schemaVersion: 1, revision, sourceCommit: revision[0].repeat(40) }
+    if (path.endsWith('/current-v2.json'))
+      return { schemaVersion: 2, revision, sourceCommit: revision[0].repeat(40) }
     const selected = path.split('/snapshots/')[1]?.split('/')[0] ?? revision
     if (path.endsWith('/manifest.json'))
-      return { schemaVersion: 1, sourceBranch: 'main', library: library(selected) }
+      return { schemaVersion: 2, sourceBranch: 'main', library: library(selected) }
 
     return {
       schemaVersion: 1,
       framework: 'react',
       version: 'v1',
-      id: 'overview',
+      id: path.split('/pages/react/v1/')[1]?.replace(/\.json$/, '') ?? 'overview',
       title: 'Overview',
       description: 'Read docs.',
       toc: [],
@@ -88,10 +93,76 @@ function fixture() {
 }
 
 function pointerReads(read: ReturnType<typeof fixture>['read']) {
-  return read.mock.calls.filter(([path]) => path.endsWith('/current.json')).length
+  return read.mock.calls.filter(([path]) => path.endsWith('/current-v2.json')).length
 }
 
 describe('runtime docs snapshots', () => {
+  it('queries nested pages and folder index pages through their existing slash URLs', async () => {
+    const f = fixture()
+
+    expect((await f.service.page('sample', 'react', 'v1', 'guides/setup'))?.page.id).toBe(
+      'guides/setup',
+    )
+    expect((await f.service.page('sample', 'react', 'v1', 'guides'))?.page.id).toBe('guides')
+    expect(await f.service.page('sample', 'react', 'v1', 'guides/index')).toBeNull()
+    expect(f.read).not.toHaveBeenCalledWith(expect.stringContaining('/guides/index.json'))
+    expect(await f.service.page('sample', 'react', 'v1', 'guides/missing')).toBeNull()
+    expect(await f.service.page('sample', 'constructor', 'v1', 'overview')).toBeNull()
+  })
+
+  it('normalizes legacy manifests until a v2 pointer is published', async () => {
+    const f = fixture()
+    const read = f.read.getMockImplementation()
+
+    if (!read) {
+      throw new Error('Missing read fixture')
+    }
+
+    f.read.mockImplementation(async (path) => {
+      if (path.endsWith('/current-v2.json')) {
+        throw new Error('Not published yet')
+      }
+
+      if (path.endsWith('/current.json')) {
+        return { schemaVersion: 1, revision: 'a'.repeat(64), sourceCommit: 'a'.repeat(40) }
+      }
+
+      if (path.endsWith('/manifest.json')) {
+        const library = f.library('a'.repeat(64))
+
+        return {
+          schemaVersion: 1,
+          sourceBranch: 'main',
+          library: {
+            ...library,
+            frameworks: Object.entries(library.frameworks).map(([id, framework]) => ({
+              ...framework,
+              id,
+              versions: Object.entries(framework.versions).map(([id, version]) => ({
+                ...version,
+                id,
+                pages: Array.from(docEntries(version.pages), ([id, entry]) => ({ ...entry, id })),
+              })),
+            })),
+          },
+        }
+      }
+
+      return read(path)
+    })
+
+    const library = await f.service.library('sample')
+
+    expect(library?.schemaVersion).toBe(2)
+    expect(library?.library.frameworks.react.versions.v1.pages).toHaveProperty('guides.setup')
+    expect((await f.service.page('sample', 'react', 'v1', 'guides/setup'))?.page.id).toBe(
+      'guides/setup',
+    )
+
+    f.read.mockImplementation(read)
+    f.update()
+    expect((await f.service.library('sample'))?.revision).toBe('b'.repeat(64))
+  })
   it('reads the pointer per request but immutable metadata and pages only once', async () => {
     const f = fixture()
     const first = await f.service.page('sample', 'react', 'v1', 'overview')
@@ -123,7 +194,8 @@ describe('runtime docs snapshots', () => {
       const manifest = value as { library: ReturnType<typeof f.library> }
 
       manifest.library.slug = 'sample-core'
-      manifest.library.frameworks[0].versions[0].tree.children[0].url = '/docs/sample-core/react/v1'
+      manifest.library.frameworks.react.versions.v1.tree.children[0].url =
+        '/docs/sample-core/react/v1'
 
       return manifest
     })
@@ -131,7 +203,7 @@ describe('runtime docs snapshots', () => {
     const library = await f.service.library('sample')
 
     expect(library?.library.slug).toBe('sample')
-    expect(library?.library.frameworks[0]?.versions[0]?.tree.children[0]).toMatchObject({
+    expect(library?.library.frameworks.react?.versions.v1?.tree.children[0]).toMatchObject({
       url: '/docs/sample/react/v1',
     })
   })

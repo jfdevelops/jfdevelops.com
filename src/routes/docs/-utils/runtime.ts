@@ -1,5 +1,6 @@
+import { getDocEntry } from './pages'
 import type { SnapshotReader } from './reader'
-import { manifestSchema, pageSchema, pointerSchema } from './snapshot'
+import { pageSchema, pointerSchema, storedManifestSchema } from './snapshot'
 
 export type Repository = {
   id: string
@@ -33,7 +34,7 @@ type Options = {
 }
 
 // Cache keys only; snapshots are read through `options.read`.
-const cacheOrigin = 'https://docs-snapshots.invalid'
+const cacheOrigin = 'https://docs-snapshots-v2.invalid'
 
 export function createRuntimeDocs(options: Options) {
   function key(path: string) {
@@ -72,7 +73,7 @@ export function createRuntimeDocs(options: Options) {
     }
 
     return immutable(`${snapshotPath(id, pointer.revision)}/manifest.json`, (input) => {
-      const value = manifestSchema.parse(input)
+      const value = storedManifestSchema.parse(input)
 
       if (
         value.library.repository !== registered.repository ||
@@ -101,7 +102,7 @@ export function createRuntimeDocs(options: Options) {
       return null
     }
 
-    const path = `${id}/current.json`
+    const path = `${id}/current-v2.json`
     const cached = await options.cache.match(key(path))
     let stored: StoredPointer | undefined
 
@@ -114,7 +115,15 @@ export function createRuntimeDocs(options: Options) {
     }
 
     try {
-      const next = pointerSchema.parse(await options.read(path))
+      const next = pointerSchema.parse(
+        await options.read(path).catch((error) => {
+          if (stored?.pointer.schemaVersion === 2) {
+            throw error
+          }
+
+          return options.read(`${id}/current.json`)
+        }),
+      )
 
       if (stored && next.revision === stored.pointer.revision) {
         return stored
@@ -181,10 +190,15 @@ export function createRuntimeDocs(options: Options) {
 
     async function read(current: Pointer) {
       const summary = await manifest(id, current)
-      const entry = summary?.library.frameworks
-        .find((frameworkEntry) => frameworkEntry.id === framework)
-        ?.versions.find((versionEntry) => versionEntry.id === version)
-        ?.pages.find((pageEntry) => pageEntry.id === pageId)
+      const context =
+        summary && Object.hasOwn(summary.library.frameworks, framework)
+          ? summary.library.frameworks[framework]
+          : undefined
+      const pages =
+        context && Object.hasOwn(context.versions, version)
+          ? context.versions[version].pages
+          : undefined
+      const entry = pages ? getDocEntry(pages, pageId) : undefined
 
       if (!summary || !entry) {
         return null

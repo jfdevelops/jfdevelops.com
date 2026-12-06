@@ -108,8 +108,8 @@ for (const source of config.libraries) {
   libraryIds.add(library.slug)
   const destination = path.join(projectRoot, '.docs-content', library.slug, registration.commit)
   await mkdir(destination, { recursive: true })
-  for (const framework of library.frameworks) {
-    for (const version of framework.versions) {
+  for (const [frameworkId, framework] of Object.entries(library.frameworks)) {
+    for (const [versionId, version] of Object.entries(framework.versions)) {
       const directory = path.join(destination, version.path)
       await mkdir(directory, { recursive: true })
       await cp(path.join(checkout, 'docs', version.path), directory, { recursive: true })
@@ -117,8 +117,8 @@ for (const source of config.libraries) {
         projectRoot,
         checkout,
         library,
-        framework,
-        version,
+        frameworkId,
+        versionId,
         run,
       )
       typeContexts.push(typeContext)
@@ -142,7 +142,7 @@ for (const source of config.libraries) {
         `const ${identifier} = defineDocs({ dir: ${JSON.stringify(relative)}, docs: { async: true } })`,
       )
       sources.push(
-        `  ${JSON.stringify(`${library.slug}/${framework.id}/${version.id}`)}: loader({ baseUrl: ${JSON.stringify(`/docs/${library.slug}/${framework.id}/${version.id}`)}, url: (slugs) => ${JSON.stringify(`/docs/${library.slug}/${framework.id}/${version.id}`)} + (slugs.length && slugs.join('/') !== ${JSON.stringify(version.defaultPage)} ? '/' + slugs.join('/') : ''), source: ${identifier}.toFumadocsSource() }),`,
+        `  ${JSON.stringify(`${library.slug}/${frameworkId}/${versionId}`)}: loader({ baseUrl: ${JSON.stringify(`/docs/${library.slug}/${frameworkId}/${versionId}`)}, url: (slugs) => ${JSON.stringify(`/docs/${library.slug}/${frameworkId}/${versionId}`)} + (slugs.length && slugs.join('/') !== ${JSON.stringify(version.defaultPage)} ? '/' + slugs.join('/') : ''), source: ${identifier}.toFumadocsSource() }),`,
       )
     }
   }

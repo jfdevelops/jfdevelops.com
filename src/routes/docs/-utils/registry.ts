@@ -1,30 +1,22 @@
 import type { Root } from 'fumadocs-core/page-tree'
+import { type DocsPages, getDocEntry } from './pages'
 
 type DocsStatus = 'current' | 'previous' | 'legacy' | 'next'
 
-type DocEntry = {
-  id: string
-  file: string
-  title: string
-  headings: string[]
-}
-
 type DocsVersion = {
-  id: string
   label: string
   status: DocsStatus
   path: string
   endpointVersion: string | null
   defaultPage: string
-  pages: DocEntry[]
+  pages: DocsPages
   tree?: Root
 }
 
 type DocsFramework = {
-  id: string
   title: string
   defaultVersion: string
-  versions: DocsVersion[]
+  versions: Record<string, DocsVersion>
 }
 
 type PackageDocs = {
@@ -35,18 +27,27 @@ type PackageDocs = {
   repository: string
   commit: string
   pageCount: number
-  frameworks: DocsFramework[]
+  frameworks: Record<string, DocsFramework>
 }
 
 export function getDefaultFramework(library: PackageDocs) {
-  return library.frameworks[0]
+  return Object.keys(library.frameworks).sort()[0]
 }
 
 export function getDefaultVersion(framework: DocsFramework) {
-  return (
-    framework.versions.find((version) => version.id === framework.defaultVersion) ??
-    framework.versions[0]
-  )
+  return Object.hasOwn(framework.versions, framework.defaultVersion)
+    ? framework.defaultVersion
+    : getVersionIds(framework)[0]
+}
+
+export function getVersionIds(framework: DocsFramework) {
+  return Object.keys(framework.versions).sort((left, right) => {
+    const current =
+      Number(framework.versions[right].status === 'current') -
+      Number(framework.versions[left].status === 'current')
+
+    return current || Number(right.slice(1)) - Number(left.slice(1))
+  })
 }
 
 export function getStatusLabel(status: DocsStatus) {
@@ -55,23 +56,25 @@ export function getStatusLabel(status: DocsStatus) {
 
 export function getPageUrl(
   library: PackageDocs,
-  framework: DocsFramework,
-  version: DocsVersion,
-  pageId = version.defaultPage,
+  frameworkId: string,
+  versionId: string,
+  pageId = library.frameworks[frameworkId].versions[versionId].defaultPage,
 ) {
-  const base = `/docs/${library.slug}/${framework.id}/${version.id}`
+  const version = library.frameworks[frameworkId].versions[versionId]
+  const base = `/docs/${library.slug}/${frameworkId}/${versionId}`
 
   return pageId === version.defaultPage ? base : `${base}/${pageId}`
 }
 
 export function getSwitchTarget(
   library: PackageDocs,
-  framework: DocsFramework,
-  version: DocsVersion,
+  frameworkId: string,
+  versionId: string,
   pageId: string,
   hash = '',
 ) {
-  const page = version.pages.find((entry) => entry.id === pageId)
+  const version = library.frameworks[frameworkId].versions[versionId]
+  const page = getDocEntry(version.pages, pageId)
   let heading = hash.replace(/^#/, '')
 
   try {
@@ -81,15 +84,21 @@ export function getSwitchTarget(
   }
 
   return {
-    url: getPageUrl(library, framework, version, page?.id),
+    url: getPageUrl(library, frameworkId, versionId, page ? pageId : undefined),
     missing: !page,
     hash: page?.headings.includes(heading) ? hash.replace(/^#/, '') : '',
   }
 }
 
 export function resolveDocContext(library: PackageDocs, slugs: string[]) {
-  const framework = library.frameworks.find((entry) => entry.id === slugs[0])
-  const version = framework?.versions.find((entry) => entry.id === slugs[1])
+  const [frameworkId, versionId] = slugs
+  const framework = Object.hasOwn(library.frameworks, frameworkId)
+    ? library.frameworks[frameworkId]
+    : undefined
+  const version =
+    framework && Object.hasOwn(framework.versions, versionId)
+      ? framework.versions[versionId]
+      : undefined
 
   if (!framework || !version) {
     return null
@@ -97,11 +106,11 @@ export function resolveDocContext(library: PackageDocs, slugs: string[]) {
 
   const pageId = slugs.slice(2).join('/') || version.defaultPage
 
-  if (!version.pages.some((page) => page.id === pageId)) {
+  if (!getDocEntry(version.pages, pageId)) {
     return null
   }
 
-  return { framework, version, pageId }
+  return { frameworkId, versionId, framework, version, pageId }
 }
 
 export function resolveDocHref(
@@ -123,12 +132,12 @@ export function resolveDocHref(
     return href
   }
 
-  const file = version.pages.find((page) => page.id === pageId)?.file ?? `${pageId}.md`
+  const file = getDocEntry(version.pages, pageId)?.file ?? `${pageId}.md`
   const resolved = new URL(href, `https://docs.invalid/${version.path}/${file}`)
   const relative = decodeURI(resolved.pathname.slice(1))
 
-  for (const framework of library.frameworks) {
-    for (const candidate of framework.versions) {
+  for (const [frameworkId, framework] of Object.entries(library.frameworks)) {
+    for (const [versionId, candidate] of Object.entries(framework.versions)) {
       if (!relative.startsWith(`${candidate.path}/`)) {
         continue
       }
@@ -143,10 +152,10 @@ export function resolveDocHref(
       }
 
       const id = target.replace(/\.md$/, '').replace(/\/index$/, '')
-      const page = candidate.pages.find((entry) => entry.id === id)
+      const page = getDocEntry(candidate.pages, id)
 
       if (page) {
-        return getPageUrl(library, framework, candidate, id) + resolved.search + resolved.hash
+        return getPageUrl(library, frameworkId, versionId, id) + resolved.search + resolved.hash
       }
     }
   }
@@ -155,4 +164,3 @@ export function resolveDocHref(
 }
 
 export type { DocsFramework, DocsVersion, PackageDocs }
-
