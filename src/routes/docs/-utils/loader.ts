@@ -19,9 +19,10 @@ export async function loadDocPage(libraryId: DocsPackageId, slugs: string[]) {
   }
 
   if (slugs.length < 2) {
-    const framework = slugs[0]
-      ? pkg.frameworks.find((entry) => entry.id === slugs[0])
-      : getDefaultFramework(pkg)
+    const frameworkId = slugs[0] || getDefaultFramework(pkg)
+    const framework = Object.hasOwn(pkg.frameworks, frameworkId)
+      ? pkg.frameworks[frameworkId]
+      : undefined
 
     if (!framework) {
       throw notFound()
@@ -31,7 +32,7 @@ export async function loadDocPage(libraryId: DocsPackageId, slugs: string[]) {
       to: '/docs/$package/$',
       params: {
         package: catalog.id,
-        _splat: `${framework.id}/${framework.defaultVersion}`,
+        _splat: `${frameworkId}/${framework.defaultVersion}`,
       },
       search: { docsNotice: undefined },
       statusCode: 302,
@@ -48,13 +49,13 @@ export async function loadDocPage(libraryId: DocsPackageId, slugs: string[]) {
     getDocContent({
       data: {
         library: catalog.id,
-        framework: context.framework.id,
-        version: context.version.id,
+        framework: context.frameworkId,
+        version: context.versionId,
         page: context.pageId,
       },
     }),
     getDocsLibraryVersion({
-      data: { library: catalog.id, major: Number(context.version.id.slice(1)) },
+      data: { library: catalog.id, major: Number(context.versionId.slice(1)) },
     }),
   ])
 

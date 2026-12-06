@@ -3,6 +3,7 @@ import FumadocsLink from 'fumadocs-core/link'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/glass/page'
 import { getMdxComponents } from '@/routes/docs/-components/mdx'
 import { DocsShell } from '@/routes/docs/-components/shell'
+import { getDocEntry } from '@/routes/docs/-utils/pages'
 import { getDefaultVersion, getPageUrl, resolveDocHref } from '@/routes/docs/-utils/registry'
 import { renderDocs } from '@/routes/docs/-utils/render'
 
@@ -13,13 +14,13 @@ export function DocPage() {
   const { docsNotice } = docsRouteApi.useSearch()
   const missingPage = docsNotice === 'missing-page'
   const { pkg, page, libraryVersion } = data
-  const framework = pkg.frameworks.find((entry) => entry.id === page.framework)
+  const framework = pkg.frameworks[page.framework]
 
   if (!framework) {
     throw new Error('Missing docs framework')
   }
 
-  const version = framework.versions.find((entry) => entry.id === page.version)
+  const version = framework.versions[page.version]
 
   if (!version) {
     throw new Error('Missing docs version')
@@ -28,13 +29,13 @@ export function DocPage() {
   const pageId = page.id
   const toc = page.toc
   const currentVersion = getDefaultVersion(framework)
-  const currentPage = currentVersion.pages.find((entry) => entry.id === pageId)
+  const currentPage = getDocEntry(framework.versions[currentVersion].pages, pageId)
 
   return (
     <DocsShell
       pkg={pkg}
-      framework={framework}
-      version={version}
+      frameworkId={page.framework}
+      versionId={page.version}
       pageId={pageId}
       libraryVersion={libraryVersion}
     >
@@ -52,7 +53,12 @@ export function DocPage() {
                 ? 'This version is not released.'
                 : 'You are reading docs for an older major.'}{' '}
             <FumadocsLink
-              href={getPageUrl(pkg, framework, currentVersion, currentPage?.id)}
+              href={getPageUrl(
+                pkg,
+                page.framework,
+                currentVersion,
+                currentPage ? pageId : undefined,
+              )}
               className="font-medium text-fd-primary underline"
             >
               Read the current docs

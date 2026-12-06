@@ -217,9 +217,14 @@ it('builds package declarations when workspace source uses private aliases', asy
     const context = await prepareTypeContext(
       directory,
       directory,
-      { slug: 'test', packageName: 'test-core', commit: 'test' },
-      { id: 'react' },
-      { id: 'v1' },
+      {
+        slug: 'test',
+        packageName: 'test-core',
+        commit: 'test',
+        frameworks: { react: { versions: { v1: {} } } },
+      },
+      'react',
+      'v1',
       run,
     )
     expect(calls).toHaveLength(1)

@@ -4,6 +4,8 @@ import path from 'node:path'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import { docEntries } from '../../src/routes/docs/-utils/pages.ts'
+import { canReuseSnapshot } from './reuse.mjs'
 import { headingText, serializeDocs } from './serialize.mjs'
 
 const output = path.resolve('.docs-snapshots')
@@ -29,12 +31,8 @@ try {
     const folder = path.join(output, library.slug)
     const renderer = process.env.GITHUB_SHA ?? 'local'
     try {
-      const prior = JSON.parse(await readFile(path.join(folder, 'current.json'), 'utf8'))
-      if (
-        prior.sourceCommit === library.commit &&
-        prior.renderer === renderer &&
-        prior.typeValidation === 6
-      ) {
+      const prior = JSON.parse(await readFile(path.join(folder, 'current-v2.json'), 'utf8'))
+      if (await canReuseSnapshot(folder, prior, library, renderer)) {
         console.log(`Unchanged snapshot: ${library.slug}`)
         continue
       }
@@ -42,30 +40,30 @@ try {
       if (error.code !== 'ENOENT') throw error
     }
     const pages = []
-    for (const framework of library.frameworks) {
-      for (const version of framework.versions) {
-        const source = getDocSource(library.slug, framework.id, version.id)
+    for (const [frameworkId, framework] of Object.entries(library.frameworks)) {
+      for (const [versionId, version] of Object.entries(framework.versions)) {
+        const source = getDocSource(library.slug, frameworkId, versionId)
         version.tree = JSON.parse(JSON.stringify(source.getPageTree()))
-        for (const entry of version.pages) {
-          const file = source.getPage(entry.id === 'index' ? [] : entry.id.split('/'))
-          if (!file) throw new Error(`Missing generated page: ${entry.id}`)
+        for (const [pageId] of docEntries(version.pages)) {
+          const file = source.getPage(pageId === 'index' ? [] : pageId.split('/'))
+          if (!file) throw new Error(`Missing generated page: ${pageId}`)
           const content = await file.data.load()
           const data = pageSchema.parse({
             schemaVersion: 1,
-            framework: framework.id,
-            version: version.id,
-            id: entry.id,
+            framework: frameworkId,
+            version: versionId,
+            id: pageId,
             title: file.data.title,
             description: file.data.description ?? library.description,
             toc: content.toc.map((heading) => ({ ...heading, title: headingText(heading.title) })),
             body: serializeDocs(content.body({ components })),
           })
           renderToStaticMarkup(renderDocs(data.body))
-          pages.push({ name: `pages/${framework.id}/${version.id}/${entry.id}.json`, data })
+          pages.push({ name: `pages/${frameworkId}/${versionId}/${pageId}.json`, data })
         }
       }
     }
-    const manifest = manifestSchema.parse({ schemaVersion: 1, sourceBranch: 'main', library })
+    const manifest = manifestSchema.parse({ schemaVersion: 2, sourceBranch: 'main', library })
     const revision = createHash('sha256').update(JSON.stringify({ manifest, pages })).digest('hex')
     const directory = path.join(folder, 'snapshots', revision)
     await mkdir(directory, { recursive: true })
@@ -77,13 +75,13 @@ try {
     await writeFile(path.join(directory, 'manifest.json'), JSON.stringify(manifest))
     // Publish the pointer only after the complete, validated immutable snapshot exists.
     await writeFile(
-      path.join(folder, 'current.json'),
+      path.join(folder, 'current-v2.json'),
       JSON.stringify({
-        schemaVersion: 1,
+        schemaVersion: 2,
         revision,
         sourceCommit: library.commit,
         renderer,
-        typeValidation: 6,
+        typeValidation: 7,
       }),
     )
     console.log(`Snapshot ready: ${library.slug}, ${pages.length} pages, ${revision}`)

@@ -2,6 +2,7 @@ import { readdir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
+import { getDocEntry, indexDocEntries } from '../../src/routes/docs/-utils/pages.ts'
 
 export function containedPath(root, relative) {
   if (typeof relative !== 'string' || !relative || relative.includes('\\'))
@@ -111,38 +112,35 @@ export async function collectLibrary(checkout, manifest, registration) {
       path.join(path.dirname(fileURLToPath(import.meta.resolve('@jfdevelops/docs'))), 'check.js'),
     ).href
   )
-  const frameworks = []
+  const frameworks = {}
+  let pageCount = 0
   for (const framework of manifest.frameworks) {
-    const versions = []
+    const versions = {}
     for (const version of framework.versions) {
       const directory = containedPath(docsRoot, version.path)
       const realDirectory = await realpath(directory)
       if (!realDirectory.startsWith((await realpath(docsRoot)) + path.sep))
         throw new Error('Docs directory escapes its root.')
-      const pages = await readPages(directory, scanMarkdown)
+      const entries = await readPages(directory, scanMarkdown)
+      const pages = indexDocEntries(entries)
       const orderedIds = (await navigationPages(directory)).map((id) => id.replace(/\/index$/, ''))
-      if (new Set(pages.map((page) => page.id)).size !== pages.length)
-        throw new Error(`Duplicate page URL in ${version.path}`)
-      if (!orderedIds.length || orderedIds.some((id) => !pages.some((page) => page.id === id)))
+      if (!orderedIds.length || orderedIds.some((id) => !getDocEntry(pages, id)))
         throw new Error(`Broken generated navigation: ${version.path}`)
-      versions.push({
-        id: version.id,
+      versions[version.id] = {
         label: version.label,
         status: version.status,
         path: version.path,
         endpointVersion: version.package.endpointVersion,
         defaultPage: orderedIds[0],
         pages,
-      })
+      }
+      pageCount += entries.length
     }
-    frameworks.push({
-      id: framework.id,
+    frameworks[framework.id] = {
       title: framework.title,
       defaultVersion: framework.defaultVersion,
-      versions: versions.sort(
-        (left, right) => Number(right.status === 'current') - Number(left.status === 'current'),
-      ),
-    })
+      versions,
+    }
   }
   return {
     slug: manifest.library.id,
@@ -152,8 +150,6 @@ export async function collectLibrary(checkout, manifest, registration) {
     repository: registration.repository,
     commit: registration.commit,
     frameworks,
-    pageCount: frameworks.flatMap((framework) =>
-      framework.versions.flatMap((version) => version.pages),
-    ).length,
+    pageCount,
   }
 }

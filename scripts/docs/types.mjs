@@ -1,6 +1,7 @@
 import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import ts from 'typescript'
+import { docEntries } from '../../src/routes/docs/-utils/pages.ts'
 import { completeCodeBlocks, publicImports } from './code-context.mjs'
 import { markdownNodes } from './markdown.mjs'
 
@@ -343,7 +344,16 @@ async function readJson(file) {
   return JSON.parse(await readFile(file, 'utf8'))
 }
 
-export async function prepareTypeContext(projectRoot, checkout, library, framework, version, run) {
+export async function prepareTypeContext(
+  projectRoot,
+  checkout,
+  library,
+  frameworkId,
+  versionId,
+  run,
+) {
+  const version = library.frameworks[frameworkId].versions[versionId]
+
   if (library.slug !== 'react-layout') {
     const paths = {}
     const rootPackage = await readJson(path.join(checkout, 'package.json'))
@@ -431,13 +441,13 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
       return undefined
     })
     const frameworkPackage = manifest?.frameworks
-      .find((entry) => entry.id === framework.id)
-      ?.versions.find((entry) => entry.id === version.id)?.package?.name
+      .find((entry) => entry.id === frameworkId)
+      ?.versions.find((entry) => entry.id === versionId)?.package?.name
 
     return {
       packageName: frameworkPackage ?? library.packageName,
-      key: `${library.slug}/${framework.id}/${version.id}`,
-      cacheKey: `${library.commit}/${library.slug}/${framework.id}/${version.id}`,
+      key: `${library.slug}/${frameworkId}/${versionId}`,
+      cacheKey: `${library.commit}/${library.slug}/${frameworkId}/${versionId}`,
       cwd: checkout,
       compilerOptions: {
         strict: true,
@@ -453,7 +463,7 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
   const core = await readJson(path.join(coreDirectory, 'package.json'))
   const base = await readJson(path.join(checkout, 'tsconfig.base.json'))
   const tools = await readJson(path.join(checkout, 'tools/docs/tsconfig.json'))
-  const key = `${library.slug}/${framework.id}/${version.id}`
+  const key = `${library.slug}/${frameworkId}/${versionId}`
   const cacheKey = `${library.commit}/${key}`
   if (version.status === 'current' || version.status === 'next') {
     return {
@@ -478,7 +488,7 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
   }
   if (!version.endpointVersion)
     throw new Error(`No published package version for hover types: ${key}`)
-  for (const page of version.pages) {
+  for (const [, page] of docEntries(version.pages)) {
     const content = await readFile(path.join(checkout, 'docs', version.path, page.file), 'utf8')
     for (const match of content.matchAll(/(@jfdevelops\/[\w-]+)@(\d+\.\d+\.\d+(?:-[\w.-]+)?)/g)) {
       dependencies[match[1]] ??= match[2]
@@ -489,8 +499,8 @@ export async function prepareTypeContext(projectRoot, checkout, library, framewo
     '.docs-cache/types',
     library.slug,
     library.commit,
-    framework.id,
-    version.id,
+    frameworkId,
+    versionId,
   )
   await mkdir(directory, { recursive: true })
   const manifest = { private: true, type: 'module', dependencies }

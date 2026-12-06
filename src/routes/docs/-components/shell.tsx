@@ -8,19 +8,14 @@ import { NavTitle } from '@/routes/docs/-components/nav-title'
 import { Selectors } from '@/routes/docs/-components/selectors'
 import { sidebarSlots } from '@/routes/docs/-components/sidebar'
 import { resources } from '@/routes/docs/-utils/definition'
-import {
-  type DocsFramework,
-  type DocsVersion,
-  getSwitchTarget,
-  type PackageDocs,
-} from '@/routes/docs/-utils/registry'
+import { getSwitchTarget, type PackageDocs } from '@/routes/docs/-utils/registry'
 import { collapseFolders } from '@/routes/docs/-utils/tree'
 
 type DocsShellProps = {
   children: ReactNode
   pkg: PackageDocs
-  framework: DocsFramework
-  version: DocsVersion
+  frameworkId: string
+  versionId: string
   pageId: string
   libraryVersion: string | null
 }
@@ -28,33 +23,35 @@ type DocsShellProps = {
 export function DocsShell({
   children,
   pkg,
-  framework,
-  version,
+  frameworkId,
+  versionId,
   pageId,
   libraryVersion,
 }: DocsShellProps) {
   const navigate = useNavigate()
+  const framework = pkg.frameworks[frameworkId]
+  const version = framework.versions[versionId]
   const hash = useLocation({ select: (location) => location.hash })
   const tree = useMemo(
     () => collapseFolders(version.tree ?? { name: pkg.name, children: [] }),
     [version.tree, pkg.name],
   )
 
-  function switchDocs(nextFramework: DocsFramework, nextVersion: DocsVersion) {
+  function switchDocs(nextFrameworkId: string, nextVersionId: string) {
     const packageId = resources.parse(pkg.slug)
 
     // A version switch opens that version's default page.
-    if (nextFramework.id === framework.id) {
+    if (nextFrameworkId === frameworkId) {
       void navigate({
         to: '/docs/$package/$',
-        params: { package: packageId, _splat: `${framework.id}/${nextVersion.id}` },
+        params: { package: packageId, _splat: `${frameworkId}/${nextVersionId}` },
         search: { docsNotice: undefined },
       })
 
       return
     }
 
-    const target = getSwitchTarget(pkg, nextFramework, nextVersion, pageId, hash)
+    const target = getSwitchTarget(pkg, nextFrameworkId, nextVersionId, pageId, hash)
     const splat = target.url.split('/').slice(3).join('/')
 
     void navigate({
@@ -69,7 +66,7 @@ export function DocsShell({
 
   return (
     <GlassLayout
-      key={`${pkg.slug}/${framework.id}/${version.id}`}
+      key={`${pkg.slug}/${frameworkId}/${versionId}`}
       tree={tree}
       tabs={false}
       searchToggle={{ enabled: false }}
@@ -91,8 +88,8 @@ export function DocsShell({
               <LibrarySelector selectedId={pkg.slug} />
               <Selectors
                 frameworks={pkg.frameworks}
-                framework={framework}
-                version={version}
+                frameworkId={frameworkId}
+                versionId={versionId}
                 onSwitch={switchDocs}
               />
               {libraryVersion ? (

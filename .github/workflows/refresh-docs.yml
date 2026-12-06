@@ -18,6 +18,7 @@ on:
         "source.config.ts",
         "src/routes/docs/-components/mdx.tsx",
         "src/routes/docs/-utils/snapshot.ts",
+        "src/routes/docs/-utils/pages.ts",
         "package.json",
         "pnpm-lock.yaml",
         ".github/workflows/refresh-docs.yml",
@@ -32,6 +33,7 @@ on:
         "source.config.ts",
         "src/routes/docs/-components/mdx.tsx",
         "src/routes/docs/-utils/snapshot.ts",
+        "src/routes/docs/-utils/pages.ts",
         "package.json",
         "pnpm-lock.yaml",
         ".github/workflows/refresh-docs.yml",
@@ -64,19 +66,24 @@ jobs:
           node-version-file: .nvmrc
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - name: Test pointer-only and incomplete snapshot recovery
+        run: pnpm exec vitest run scripts/docs/reuse.test.js
       - name: Read published pointers from R2
         shell: bash
         run: |
           mkdir -p .docs-snapshots
           if [ -n "$AWS_ACCESS_KEY_ID" ]; then
-            aws s3 sync "s3://$R2_BUCKET" .docs-snapshots --endpoint-url "$R2_ENDPOINT"               --exclude '*' --include '*/current.json' --only-show-errors
+            aws s3 sync "s3://$R2_BUCKET" .docs-snapshots --endpoint-url "$R2_ENDPOINT"               --exclude '*' --include '*/current-v2.json' --only-show-errors
           fi
       - id: changes
         run: node scripts/docs/check-updates.mjs
       - run: pnpm docs:snapshot
         if: steps.changes.outputs.changed == 'true'
-      - run: pnpm exec vitest run scripts/docs/hover-contract.test.js
+      - name: Validate generated snapshots and hover contracts
+        run: pnpm exec vitest run scripts/docs/hover-contract.test.js
         if: steps.changes.outputs.changed == 'true'
+        env:
+          DOCS_REQUIRE_SNAPSHOTS: 'true'
       - uses: actions/upload-artifact@v4
         if: steps.changes.outputs.changed == 'true'
         with:
@@ -88,8 +95,8 @@ jobs:
         shell: bash
         run: |
           # Snapshot files are immutable and addressed by revision, so upload them first.
-          aws s3 sync .docs-snapshots "s3://$R2_BUCKET" --endpoint-url "$R2_ENDPOINT"             --exclude '*/current.json' --content-type application/json --only-show-errors
+          aws s3 sync .docs-snapshots "s3://$R2_BUCKET" --endpoint-url "$R2_ENDPOINT"             --exclude '*/current*.json' --content-type application/json --only-show-errors
           # Pointers go last: the site reads them on every request, so each one is live once written.
-          for pointer in .docs-snapshots/*/current.json; do
+          for pointer in .docs-snapshots/*/current-v2.json; do
             aws s3 cp "$pointer" "s3://$R2_BUCKET/${pointer#.docs-snapshots/}" --endpoint-url "$R2_ENDPOINT"               --content-type application/json --cache-control no-store --only-show-errors
           done

@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, it } from 'vitest'
+import { docEntries } from '../../src/routes/docs/-utils/pages.ts'
 import { markdownNodes } from './markdown.mjs'
 
-const pointerFile = '.docs-snapshots/react-layout/current.json'
-const snapshotTest = existsSync(pointerFile) ? it : it.skip
+const pointerFile = '.docs-snapshots/react-layout/current-v2.json'
+const requireSnapshots = process.env.DOCS_REQUIRE_SNAPSHOTS === 'true'
+const snapshotTest = requireSnapshots || existsSync(pointerFile) ? it : it.skip
 
 snapshotTest(
   'publishes compiler-derived component and literal resource hovers with readable headings',
@@ -47,8 +49,8 @@ snapshotTest(
   },
 )
 
-const formPointerFile = '.docs-snapshots/multi-step-form/current.json'
-const formSnapshotTest = existsSync(formPointerFile) ? it : it.skip
+const formPointerFile = '.docs-snapshots/multi-step-form/current-v2.json'
+const formSnapshotTest = requireSnapshots || existsSync(formPointerFile) ? it : it.skip
 
 formSnapshotTest('publishes the real EmailInput component type instead of any', () => {
   const pointer = JSON.parse(readFileSync(formPointerFile, 'utf8'))
@@ -104,7 +106,7 @@ formSnapshotTest('publishes the real EmailInput component type instead of any', 
 })
 
 const libraryManifestsFile = '.docs-cache/generated/library-manifests.json'
-const coverageTest = existsSync(libraryManifestsFile) ? it : it.skip
+const coverageTest = requireSnapshots || existsSync(libraryManifestsFile) ? it : it.skip
 
 coverageTest(
   'renders actual hover popups in every JavaScript and TypeScript code block across libraries',
@@ -144,12 +146,12 @@ coverageTest(
 
     for (const library of libraries) {
       const pointer = JSON.parse(
-        readFileSync(`.docs-snapshots/${library.slug}/current.json`, 'utf8'),
+        readFileSync(`.docs-snapshots/${library.slug}/current-v2.json`, 'utf8'),
       )
 
-      for (const framework of library.frameworks) {
-        for (const version of framework.versions) {
-          for (const page of version.pages) {
+      for (const [frameworkId, framework] of Object.entries(library.frameworks)) {
+        for (const [versionId, version] of Object.entries(framework.versions)) {
+          for (const [pageId, page] of docEntries(version.pages)) {
             const markdown = readFileSync(
               path.join('.docs-content', library.slug, library.commit, version.path, page.file),
               'utf8',
@@ -159,12 +161,12 @@ coverageTest(
             ).length
             const snapshot = JSON.parse(
               readFileSync(
-                `.docs-snapshots/${library.slug}/snapshots/${pointer.revision}/pages/${framework.id}/${version.id}/${page.id}.json`,
+                `.docs-snapshots/${library.slug}/snapshots/${pointer.revision}/pages/${frameworkId}/${versionId}/${pageId}.json`,
                 'utf8',
               ),
             )
             const actual = blocks(snapshot.body)
-            const location = `${library.slug}/${framework.id}/${version.id}/${page.id}`
+            const location = `${library.slug}/${frameworkId}/${versionId}/${pageId}`
             expect(actual.length, location).toBe(expected)
 
             for (const [index, block] of actual.entries()) {

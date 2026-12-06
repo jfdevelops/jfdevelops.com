@@ -47,8 +47,10 @@ describe('Markdown-only repository ingestion', () => {
     const library = await collectLibrary(root, manifest, registration)
     expect(library.packageName).toBe('@example/forms')
     expect(library.name).toBe('Forms')
-    expect(library.frameworks.map((framework) => framework.id).sort()).toEqual(['core', 'react'])
-    expect(library.frameworks.every((framework) => framework.defaultVersion === 'v1')).toBe(true)
+    expect(Object.keys(library.frameworks).sort()).toEqual(['core', 'react'])
+    expect(
+      Object.values(library.frameworks).every((framework) => framework.defaultVersion === 'v1'),
+    ).toBe(true)
     expect(library.pageCount).toBe(2)
     const page = await readFile(path.join(root, 'docs/framework/react/v1/overview.md'), 'utf8')
     expect(page).toContain('```pnpm\npnpm add @example/forms')
