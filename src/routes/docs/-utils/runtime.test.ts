@@ -104,6 +104,8 @@ describe('runtime docs snapshots', () => {
       'guides/setup',
     )
     expect((await f.service.page('sample', 'react', 'v1', 'guides'))?.page.id).toBe('guides')
+    expect(await f.service.page('sample', 'react', 'v1', 'guides/index')).toBeNull()
+    expect(f.read).not.toHaveBeenCalledWith(expect.stringContaining('/guides/index.json'))
     expect(await f.service.page('sample', 'react', 'v1', 'guides/missing')).toBeNull()
     expect(await f.service.page('sample', 'constructor', 'v1', 'overview')).toBeNull()
   })

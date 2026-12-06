@@ -10,6 +10,10 @@ export function isDocEntry(value: DocEntry | DocsPages): value is DocEntry {
   return typeof value.file === 'string'
 }
 
+function getDocEntryId(entry: DocEntry) {
+  return entry.file.replace(/\.md$/, '').replace(/\/index$/, '')
+}
+
 export function getDocEntry(pages: DocsPages, pageId: string): DocEntry | undefined {
   let value: DocEntry | DocsPages = pages
 
@@ -22,16 +26,20 @@ export function getDocEntry(pages: DocsPages, pageId: string): DocEntry | undefi
   }
 
   if (isDocEntry(value)) {
-    return value
+    return getDocEntryId(value) === pageId ? value : undefined
   }
 
-  return Object.hasOwn(value, 'index') && isDocEntry(value.index) ? value.index : undefined
+  return Object.hasOwn(value, 'index') &&
+    isDocEntry(value.index) &&
+    getDocEntryId(value.index) === pageId
+    ? value.index
+    : undefined
 }
 
 export function* docEntries(pages: DocsPages): Generator<[string, DocEntry]> {
   for (const value of Object.values(pages)) {
     if (isDocEntry(value)) {
-      yield [value.file.replace(/\.md$/, '').replace(/\/index$/, ''), value]
+      yield [getDocEntryId(value), value]
     } else {
       yield* docEntries(value)
     }

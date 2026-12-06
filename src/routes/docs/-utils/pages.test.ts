@@ -30,6 +30,7 @@ it('indexes root pages and nested folders without duplicating IDs', () => {
   })
   expect(pages.overview).not.toHaveProperty('id')
   expect(getDocEntry(pages, 'guides')?.file).toBe('guides/index.md')
+  expect(getDocEntry(pages, 'guides/index')).toBeUndefined()
   expect(getDocEntry(pages, 'guides/advanced/setup')?.file).toBe('guides/advanced/setup.md')
   expect(getDocEntry(pages, 'reference/api.v2')?.file).toBe('reference/api.v2.md')
   expect(getDocEntry(pages, 'guides/advanced')).toBeUndefined()
@@ -42,6 +43,15 @@ it('indexes root pages and nested folders without duplicating IDs', () => {
     'guides/advanced/setup',
     'reference/api.v2',
   ])
+})
+
+it('preserves root index pages and canonical folders named index', () => {
+  const pages = indexDocEntries([entry('index.md'), entry('guides/index/index.md')])
+
+  expect(getDocEntry(pages, 'index')?.file).toBe('index.md')
+  expect(getDocEntry(pages, 'guides/index')?.file).toBe('guides/index/index.md')
+  expect(getDocEntry(pages, 'guides/index/index')).toBeUndefined()
+  expect(Array.from(docEntries(pages), ([id]) => id)).toEqual(['index', 'guides/index'])
 })
 
 it('rejects duplicate pages and page/folder collisions in either order', () => {
