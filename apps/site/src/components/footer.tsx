@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { docsUrl } from '@/lib/docs-url'
 import { BrandLogo } from './brand-logo'
 import { FooterLink } from './footer-link'
 import { ThemeToggle } from './theme-toggle'
@@ -47,7 +48,7 @@ export default function Footer() {
           <Kicker className="mb-3">Company</Kicker>
           <ul className="space-y-2 p-0">
             <li>
-              <a href="https://docs.jfdevelops.com/">Documentation</a>
+              <a href={docsUrl}>Documentation</a>
             </li>
             <li>
               <FooterLink to="/" hash="contact">

@@ -2,12 +2,14 @@
 
 This pnpm workspace contains two TanStack Start apps deployed as Cloudflare Workers.
 
-| App | Production | Local command |
+| App | Production | Local hostname |
 | --- | --- | --- |
-| `apps/site` | jfdevelops.com | `pnpm dev` |
-| `apps/docs` | docs.jfdevelops.com | `pnpm dev:docs` |
+| `apps/site` | jfdevelops.com | `jfdevelops.localhost` |
+| `apps/docs` | docs.jfdevelops.com | `docs.jfdevelops.localhost` |
 
 Use the Node version in `.nvmrc` and run `pnpm install --frozen-lockfile` from the workspace root. Run `pnpm test`, `pnpm typecheck`, and `pnpm build` to check both apps. Builds regenerate each app’s TanStack route tree.
+
+Run `pnpm dev` to start both apps through Portless. Use the URLs printed by Portless, including its scheme and port. Run `pnpm dev:docs` to start the docs app on its own.
 
 The consulting site reads Vite environment variables from the repository root. Set `VITE_CONVEX_URL` for your local Convex deployment. Convex CLI commands run in `apps/site`. Keep the Convex deployment selection in `apps/site/.env.local`, or pass it through the process environment. Run `pnpm convex:dev` from the workspace root and use [the environment example](.env.example) for its email settings.
 

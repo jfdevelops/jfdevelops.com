@@ -7,7 +7,7 @@
   },
   "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "dev": "pnpm --filter @jfdevelops/site dev",
+    "dev": "pnpm --filter @jfdevelops/site --filter @jfdevelops/docs --parallel run dev",
     "dev:direct": "pnpm --filter @jfdevelops/site dev:direct",
     "dev:docs": "pnpm --filter @jfdevelops/docs dev",
     "build": "pnpm -r build",

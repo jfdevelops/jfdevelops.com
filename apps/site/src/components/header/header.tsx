@@ -6,6 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { docsUrl } from '@/lib/docs-url'
 import { BrandLogo } from '../brand-logo'
 import { NavLink } from '../ui/nav-link'
 import { PageWrap } from '../ui/page-wrap'
@@ -40,7 +41,7 @@ export default function Header() {
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <a
-            href="https://docs.jfdevelops.com/"
+            href={docsUrl}
             className="inline-flex min-h-11 items-center px-2 text-sm font-semibold"
           >
             Docs

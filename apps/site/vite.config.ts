@@ -9,7 +9,17 @@ import { configDefaults, defineConfig } from 'vitest/config'
 const config = defineConfig(() => {
   const isVitest = process.env.VITEST === 'true'
 
+  const portlessUrl = process.env.PORTLESS_URL
+  const docsUrl = new URL(portlessUrl ?? 'http://localhost:3001')
+
+  if (portlessUrl) {
+    docsUrl.hostname = docsUrl.hostname.replace(/(^|\.)jfdevelops\./, '$1docs.jfdevelops.')
+  }
+
   return {
+    define: {
+      __DOCS_DEV_URL__: JSON.stringify(docsUrl.origin),
+    },
     cacheDir: isVitest ? 'node_modules/.vite-test' : 'node_modules/.vite',
     envDir: fileURLToPath(new URL('../..', import.meta.url)),
     server: {
