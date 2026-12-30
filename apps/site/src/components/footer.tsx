@@ -19,8 +19,7 @@ export default function Footer() {
             <BrandLogo />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed">
-            Custom software that solves real business problems &mdash; built and shipped by the
-            developer you talk to.
+            Business automation and custom software for small businesses on Long Island and beyond.
           </p>
         </div>
 
@@ -28,8 +27,8 @@ export default function Footer() {
           <Kicker className="mb-3">Services</Kicker>
           <ul className="space-y-2 p-0">
             <li>
-              <FooterLink to="/" hash="services">
-                What I build
+              <FooterLink to="/" hash="workflows">
+                What you can automate
               </FooterLink>
             </li>
             <li>
@@ -38,8 +37,8 @@ export default function Footer() {
               </FooterLink>
             </li>
             <li>
-              <FooterLink to="/" hash="process">
-                Process
+              <FooterLink to="/" hash="calculator">
+                Savings calculator
               </FooterLink>
             </li>
           </ul>
@@ -53,13 +52,8 @@ export default function Footer() {
               </FooterLink>
             </li>
             <li>
-              <FooterLink to="/" hash="faq">
-                FAQ
-              </FooterLink>
-            </li>
-            <li>
               <FooterLink to="/" hash="contact">
-                Contact
+                Free workflow assessment
               </FooterLink>
             </li>
           </ul>

@@ -263,7 +263,7 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body:not(.docs-surface) a {
+  body a {
     color: var(--lagoon-deep);
     text-decoration-color: rgba(42, 42, 42, 0.4);
     text-decoration-thickness: 1px;
@@ -275,11 +275,11 @@
       transform 180ms ease;
   }
 
-  body:not(.docs-surface) a:hover {
+  body a:hover {
     color: var(--palm);
   }
 
-  body:not(.docs-surface) code {
+  body code {
     font-size: 0.9em;
     border: 1px solid var(--line);
     background: color-mix(in oklab, var(--surface-strong) 82%, white 18%);
@@ -287,18 +287,13 @@
     padding: 2px 7px;
   }
 
-  body:not(.docs-surface) pre code {
+  body pre code {
     border: 0;
     background: transparent;
     padding: 0;
     border-radius: 0;
     font-size: inherit;
     color: inherit;
-  }
-
-  body.docs-surface {
-    color: var(--color-fd-foreground);
-    background: var(--color-fd-background);
   }
 }
 
@@ -315,28 +310,7 @@
   }
 }
 
-/* Keep Fumadocs on the same palette as the rest of the site. */
-.docs-surface,
-.docs-surface #nd-sidebar {
-  --color-fd-background: var(--bg-base);
-  --color-fd-foreground: var(--sea-ink);
-  --color-fd-card: var(--surface-strong);
-  --color-fd-card-foreground: var(--sea-ink);
-  --color-fd-popover: var(--foam);
-  --color-fd-popover-foreground: var(--sea-ink);
-  --color-fd-primary: var(--lagoon-deep);
-  --color-fd-primary-foreground: var(--foam);
-  --color-fd-secondary: var(--sand);
-  --color-fd-secondary-foreground: var(--sea-ink);
-  --color-fd-muted: var(--sand);
-  --color-fd-muted-foreground: var(--sea-ink-soft);
-  --color-fd-accent: var(--chip-bg);
-  --color-fd-accent-foreground: var(--sea-ink);
-  --color-fd-border: var(--line);
-  --color-fd-ring: var(--lagoon);
-}
-
-/* Native controls, links and third-party Fumadocs controls share the same affordance.
+/* Native controls and links share the same affordance.
    Shadcn primitives also declare it directly in their component classes. */
 @layer base {
   a[href],

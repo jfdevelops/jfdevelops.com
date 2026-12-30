@@ -1,10 +1,6 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import {
-  createRootRouteWithContext,
-  HeadContent,
-  Scripts,
-} from '@tanstack/react-router'
+import { createRootRouteWithContext, HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { themeInitScript } from '@/lib/theme'
 import Footer from '../components/footer'
@@ -24,12 +20,12 @@ export const Route = createRootRouteWithContext<{
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'JF Develops — Custom Software Consulting & Development',
+        title: 'JF Develops — Business Automation & Software',
       },
       {
         name: 'description',
         content:
-          'Custom software for web applications, internal tools, dashboards, and integrations.',
+          'Joey Finkel helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
       },
       {
         name: 'theme-color',
@@ -37,12 +33,12 @@ export const Route = createRootRouteWithContext<{
       },
       {
         property: 'og:title',
-        content: 'JF Develops — Custom Software Consulting & Development',
+        content: 'JF Develops — Business Automation & Software',
       },
       {
         property: 'og:description',
         content:
-          'Custom software for web applications, internal tools, dashboards, and integrations.',
+          'Joey Finkel helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
       },
       {
         property: 'og:type',
@@ -90,9 +86,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
-      <body
-        className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(42,42,42,0.16)]"
-      >
+      <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(42,42,42,0.16)]">
         <QueryClientProvider client={queryClient}>
           <Header />
           {children}

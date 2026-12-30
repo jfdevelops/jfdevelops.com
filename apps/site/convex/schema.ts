@@ -1,11 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server'
-import { v } from 'convex/values'
+import { contactFields } from './lib/contact-fields'
 
 export default defineSchema({
-  contactMessages: defineTable({
-    name: v.string(),
-    email: v.string(),
-    projectType: v.string(),
-    message: v.string(),
-  }),
+  contactMessages: defineTable(contactFields),
 })

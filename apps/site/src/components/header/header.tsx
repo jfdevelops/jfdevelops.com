@@ -6,34 +6,17 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { createResourceLinks } from '@/routes/(home)/-sections/definition'
 import { BrandLogo } from '../brand-logo'
 import { NavLink } from '../ui/nav-link'
 import { PageWrap } from '../ui/page-wrap'
 import { MenuLink } from './menu-link'
 
-const sectionLinks = createResourceLinks({
-  services: {
-    label: 'Services',
-    hash: 'services',
-  },
-  'case-studies': {
-    label: 'Work',
-    hash: 'case-studies',
-  },
-  process: {
-    label: 'Process',
-    hash: 'process',
-  },
-  about: {
-    label: 'About',
-    hash: 'about',
-  },
-  faq: {
-    label: 'FAQ',
-    hash: 'faq',
-  },
-})
+const sectionLinks = [
+  { hash: 'workflows', label: 'Workflows' },
+  { hash: 'calculator', label: 'Savings' },
+  { hash: 'case-studies', label: 'Work' },
+  { hash: 'about', label: 'About' },
+]
 
 export default function Header() {
   return (
@@ -49,13 +32,8 @@ export default function Header() {
         </div>
 
         <div className="order-3 hidden w-full flex-wrap items-center gap-x-4 gap-y-1 pb-1 text-sm font-semibold lg:order-0 lg:flex lg:w-auto lg:flex-nowrap lg:pb-0">
-          {sectionLinks.map(({ href, label }) => (
-            <NavLink
-              key={href.full}
-              to={href.given}
-              hash={href.hash}
-              activeOptions={{ includeHash: true }}
-            >
+          {sectionLinks.map(({ hash, label }) => (
+            <NavLink key={hash} to="/" hash={hash} activeOptions={{ includeHash: true }}>
               {label}
             </NavLink>
           ))}
@@ -67,7 +45,7 @@ export default function Header() {
             className="hidden min-h-11 items-center rounded-full border border-lagoon-deep bg-lagoon-deep px-4 py-2 text-sm font-semibold text-foam! no-underline transition hover:-translate-y-0.5 hover:opacity-90 lg:inline-flex"
             hash="contact"
           >
-            Get in touch
+            Free assessment
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -87,13 +65,13 @@ export default function Header() {
               sideOffset={8}
               className="w-[220px] rounded-[8px] border border-line bg-foam p-2.5 text-sea-ink shadow-[0_12px_30px_#06241826] ring-0"
             >
-              {sectionLinks.map(({ href, label }) => (
-                <MenuLink key={href.full} to={href.given} hash={href.hash}>
+              {sectionLinks.map(({ hash, label }) => (
+                <MenuLink key={hash} to="/" hash={hash}>
                   {label}
                 </MenuLink>
               ))}
               <MenuLink to="/" hash="contact">
-                Get in touch
+                Free assessment
               </MenuLink>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -1,96 +1,89 @@
-'use node';
+'use node'
 
-import { v } from 'convex/values';
-import { internal } from '../_generated/api';
-import { action } from '../_generated/server';
-import { sendEmail } from '../lib/email/client';
-import {
-  contactEmail,
-  createContactSubject,
-} from '../lib/email/templates/contact';
+import { v } from 'convex/values'
+import { internal } from '../_generated/api'
+import { action } from '../_generated/server'
+import { type ContactSubmission, contactFields } from '../lib/contact-fields'
+import { sendEmail } from '../lib/email/client'
+import { contactEmail, createContactSubject } from '../lib/email/templates/contact'
 
-function requireEnvironmentValue(
-  name: 'CONTACT_FROM_EMAIL' | 'CONTACT_TO_EMAIL',
-) {
-  const value = process.env[name]?.trim();
+function requireEnvironmentValue(name: 'CONTACT_FROM_EMAIL' | 'CONTACT_TO_EMAIL') {
+  const value = process.env[name]?.trim()
 
   if (!value) {
-    throw new Error(`${name} is required to send contact emails.`);
+    throw new Error(name + ' is required to send contact emails.')
   }
 
-  return value;
+  return value
 }
 
-function validateSubmission(args: {
-  name: string;
-  email: string;
-  projectType: string;
-  message: string;
-}) {
-  const submission = {
-    name: args.name.trim(),
-    email: args.email.trim(),
-    projectType: args.projectType.trim(),
-    message: args.message.trim(),
-  };
+function validateSubmission(args: ContactSubmission): ContactSubmission {
+  const name = args.name.trim()
+  const email = args.email.trim()
+  const message = args.message.trim()
+  const projectType = args.projectType?.trim()
+  const workflow = args.workflow && {
+    ...args.workflow,
+    businessType: args.workflow.businessType.trim(),
+    software: args.workflow.software.trim(),
+  }
 
-  if (
-    !submission.name ||
-    !submission.email ||
-    !submission.projectType ||
-    !submission.message
-  ) {
-    throw new Error('Name, email, project type, and message are required.');
+  if (!name || !email || !message || !(workflow ? workflow.businessType : projectType)) {
+    throw new Error('Name, email, business details, and a description are required.')
   }
 
   if (
-    submission.name.length > 100 ||
-    submission.email.length > 320 ||
-    submission.projectType.length > 100 ||
-    submission.message.length > 5_000
+    name.length > 100 ||
+    email.length > 320 ||
+    (projectType?.length ?? 0) > 100 ||
+    message.length > 5_000 ||
+    (workflow && (workflow.businessType.length > 100 || workflow.software.length > 500))
   ) {
-    throw new Error('One or more contact fields are too long.');
+    throw new Error('One or more contact fields are too long.')
   }
 
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(submission.email)) {
-    throw new Error('Please provide a valid email address.');
+  if (
+    workflow?.weeklyHours !== undefined &&
+    (!Number.isFinite(workflow.weeklyHours) || workflow.weeklyHours < 0)
+  ) {
+    throw new Error('Please provide a valid estimate of weekly hours.')
   }
 
-  return submission;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Please provide a valid email address.')
+  }
+
+  return {
+    name,
+    email,
+    message,
+    ...(workflow ? { workflow } : { projectType }),
+  }
 }
 
 export const submit = action({
-  args: {
-    name: v.string(),
-    email: v.string(),
-    projectType: v.string(),
-    message: v.string(),
-  },
+  args: contactFields,
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
-    const submission = validateSubmission(args);
-    const from = requireEnvironmentValue('CONTACT_FROM_EMAIL');
-    const to = requireEnvironmentValue('CONTACT_TO_EMAIL');
-    const { text, html } = await contactEmail(submission);
+    const submission = validateSubmission(args)
+    const from = requireEnvironmentValue('CONTACT_FROM_EMAIL')
+    const to = requireEnvironmentValue('CONTACT_TO_EMAIL')
+    const { text, html } = await contactEmail(submission)
 
     await sendEmail({
       to,
       from,
-      replyTo: {
-        email: submission.email,
-        name: submission.name,
-      },
+      replyTo: { email: submission.email, name: submission.name },
       subject: createContactSubject({
-        projectType: submission.projectType,
         name: submission.name,
+        topic: submission.projectType ?? 'Workflow Assessment',
       }),
       text,
       html,
-    });
+    })
 
-    await ctx.runMutation(internal.contact.store, submission);
+    await ctx.runMutation(internal.contact.store, submission)
 
-    return null;
+    return null
   },
-});
+})

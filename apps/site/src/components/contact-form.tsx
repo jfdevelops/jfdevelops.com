@@ -5,21 +5,9 @@ import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { FormInput } from './form/form-input'
 import { FormLabel } from './form/form-label'
-import { FormSelectTrigger } from './form/form-select-trigger'
 import { FormTextarea } from './form/form-textarea'
 import { PillButton } from './pill-button'
 import { FeatureCard } from './ui/island-shell'
-import { Select, SelectContent, SelectItem, SelectValue } from './ui/select'
-
-const projectTypes = [
-  'Custom web application',
-  'Internal business tool',
-  'Admin dashboard',
-  'Customer portal',
-  'API / integration',
-  'Maintenance & support',
-  'Something else',
-]
 
 export function ContactForm() {
   const [submitted, setSubmitted] = useState(false)
@@ -32,13 +20,23 @@ export function ContactForm() {
     defaultValues: {
       name: '',
       email: '',
-      projectType: 'Custom web application',
+      businessType: '',
+      software: '',
+      weeklyHours: '',
       message: '',
     },
     onSubmit: async ({ value }) => {
       setError(null)
       try {
-        await submitMessage.mutateAsync(value)
+        const { businessType, software, weeklyHours, ...message } = value
+        await submitMessage.mutateAsync({
+          ...message,
+          workflow: {
+            businessType,
+            software,
+            ...(weeklyHours === '' ? {} : { weeklyHours: Number(weeklyHours) }),
+          },
+        })
         setSubmitted(true)
       } catch {
         setError(
@@ -90,7 +88,8 @@ export function ContactForm() {
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
-                placeholder="Your name"
+                autoComplete="name"
+                maxLength={100}
                 required
               />
             </div>
@@ -107,7 +106,8 @@ export function ContactForm() {
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
-                placeholder="you@company.com"
+                autoComplete="email"
+                maxLength={320}
                 required
               />
             </div>
@@ -115,33 +115,18 @@ export function ContactForm() {
         </form.Field>
       </div>
 
-      <form.Field name="projectType">
+      <form.Field name="businessType">
         {(field) => (
           <div>
-            <FormLabel htmlFor="contact-project-type">Project type</FormLabel>
-            <Select
+            <FormLabel htmlFor="contact-business-type">What type of business do you run?</FormLabel>
+            <FormInput
+              id="contact-business-type"
               value={field.state.value}
-              items={projectTypes.map((projectType) => ({
-                value: projectType,
-                label: projectType,
-              }))}
-              onValueChange={(value) => {
-                if (value) {
-                  field.handleChange(value)
-                }
-              }}
-            >
-              <FormSelectTrigger id="contact-project-type" onBlur={field.handleBlur}>
-                <SelectValue />
-              </FormSelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {projectTypes.map((projectType) => (
-                  <SelectItem key={projectType} value={projectType}>
-                    {projectType}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+              maxLength={100}
+              required
+            />
           </div>
         )}
       </form.Field>
@@ -149,14 +134,52 @@ export function ContactForm() {
       <form.Field name="message">
         {(field) => (
           <div>
-            <FormLabel htmlFor="contact-message">Message</FormLabel>
+            <FormLabel htmlFor="contact-message">What tasks take up most of your time?</FormLabel>
             <FormTextarea
               id="contact-message"
               value={field.state.value}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
-              placeholder="Tell me about your project, timeline, and goals"
+              placeholder="Describe the steps you repeat or the part that takes longest"
+              maxLength={5000}
               required
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="software">
+        {(field) => (
+          <div>
+            <FormLabel htmlFor="contact-software">
+              What software do you currently use? (optional)
+            </FormLabel>
+            <FormInput
+              id="contact-software"
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+              placeholder="Calendars, spreadsheets, booking apps, or anything else"
+              maxLength={500}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="weeklyHours">
+        {(field) => (
+          <div>
+            <FormLabel htmlFor="contact-weekly-hours">
+              About how many hours per week does this take? (optional)
+            </FormLabel>
+            <FormInput
+              id="contact-weekly-hours"
+              type="number"
+              min={0}
+              step="any"
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
             />
           </div>
         )}
@@ -170,8 +193,8 @@ export function ContactForm() {
 
       <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
         {([canSubmit, isSubmitting]) => (
-          <PillButton type="submit" disabled={!canSubmit}>
-            {isSubmitting ? 'Sending...' : 'Send message'}
+          <PillButton type="submit" disabled={!canSubmit || isSubmitting}>
+            {isSubmitting ? 'Sending...' : 'Request free assessment'}
           </PillButton>
         )}
       </form.Subscribe>

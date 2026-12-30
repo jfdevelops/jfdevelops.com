@@ -1,20 +1,10 @@
-import { v } from 'convex/values'
 import { internalMutation } from './_generated/server'
+import { contactFields } from './lib/contact-fields'
 
 export const store = internalMutation({
-  args: {
-    name: v.string(),
-    email: v.string(),
-    projectType: v.string(),
-    message: v.string(),
-  },
+  args: contactFields,
   handler: async (ctx, args) => {
-    const id = await ctx.db.insert('contactMessages', {
-      name: args.name,
-      email: args.email,
-      projectType: args.projectType,
-      message: args.message,
-    })
+    const id = await ctx.db.insert('contactMessages', args)
 
     return { id }
   },
