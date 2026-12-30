@@ -11,30 +11,18 @@ on:
     branches: [main]
     paths:
       [
-        "src/routes/docs/-utils/libraries.ts",
-        "docs/type-contexts/**",
-        "scripts/docs/**",
-        "scripts/generate-doc-sources.mjs",
-        "source.config.ts",
-        "src/routes/docs/-components/mdx.tsx",
-        "src/routes/docs/-utils/snapshot.ts",
-        "src/routes/docs/-utils/pages.ts",
+        "apps/docs/**",
         "package.json",
+        "pnpm-workspace.yaml",
         "pnpm-lock.yaml",
         ".github/workflows/refresh-docs.yml",
       ]
   pull_request:
     paths:
       [
-        "src/routes/docs/-utils/libraries.ts",
-        "docs/type-contexts/**",
-        "scripts/docs/**",
-        "scripts/generate-doc-sources.mjs",
-        "source.config.ts",
-        "src/routes/docs/-components/mdx.tsx",
-        "src/routes/docs/-utils/snapshot.ts",
-        "src/routes/docs/-utils/pages.ts",
+        "apps/docs/**",
         "package.json",
+        "pnpm-workspace.yaml",
         "pnpm-lock.yaml",
         ".github/workflows/refresh-docs.yml",
       ]
@@ -48,6 +36,9 @@ jobs:
   snapshots:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/docs
     env:
       # R2's S3-compatible API. Pull requests without these secrets build everything from scratch.
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -88,7 +79,7 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         with:
           name: docs-snapshots
-          path: .docs-snapshots
+          path: apps/docs/.docs-snapshots
           include-hidden-files: true
       - name: Publish snapshots to R2
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.changes.outputs.changed == 'true'
