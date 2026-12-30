@@ -337,3 +337,53 @@
     cursor: pointer;
   }
 }
+
+.workflow-console {
+  color: #edfdf4;
+  background:
+    radial-gradient(circle at 78% 8%, #23816a77, transparent 56%),
+    radial-gradient(#a1e9ce32 1px, transparent 1px) 0 0 / 19px 19px,
+    #092b24;
+  border-color: #2d6959;
+  box-shadow: 0 24px 65px -24px #07564180;
+}
+
+.workflow-arrow:last-child {
+  opacity: 0.8;
+}
+
+.workflow-steps li:last-child .workflow-arrow {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-steps {
+    animation: workflow-update 340ms ease-out both;
+  }
+
+  @keyframes workflow-update {
+    from { opacity: 0.55; transform: translateY(7px); }
+  }
+
+  @supports (animation-timeline: view()) {
+    .home-scroll-reveal {
+      animation: home-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+
+    .result-bar {
+      animation: result-bar-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes home-scroll-reveal {
+  from { opacity: 0.75; transform: translateY(22px); }
+}
+
+@keyframes result-bar-fill {
+  from { transform: scaleX(0); }
+}

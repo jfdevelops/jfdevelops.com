@@ -4,11 +4,11 @@ import { WorkflowFinder } from '../-components/workflow-finder'
 
 export function Hero() {
   return (
-    <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+    <section className="grid items-center gap-10 lg:min-h-[min(72svh,52rem)] lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
       <div>
         <Kicker>Business automation &amp; software</Kicker>
         <h1 className="mt-5 max-w-[14ch] font-display text-[clamp(2.65rem,6vw,4.5rem)] leading-[1.03] font-medium tracking-[-0.055em]">
-          You have a business to run. Let routine tasks <em>run themselves.</em>
+          Put your busywork <em>on autopilot.</em>
         </h1>
         <p className="mt-6 max-w-lg text-lg leading-relaxed text-sea-ink-soft">
           I help small businesses automate repetitive tasks, cut down on data entry, and build

@@ -40,6 +40,12 @@ export default function Header() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <a
+            href="https://docs.jfdevelops.com/"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold"
+          >
+            Docs
+          </a>
           <Link
             to="/"
             className="hidden min-h-11 items-center rounded-full border border-lagoon-deep bg-lagoon-deep px-4 py-2 text-sm font-semibold text-foam! no-underline transition hover:-translate-y-0.5 hover:opacity-90 lg:inline-flex"

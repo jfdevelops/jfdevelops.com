@@ -1,10 +1,11 @@
-import { ArrowDown, CalendarDays, FileText, Plug, Table2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarDays, FileText, Plug, Table2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { IslandShell } from '@/components/ui/island-shell'
 
 const workflows = [
   {
     id: 'spreadsheets',
+    steps: ['Customer details', 'Shared record', 'Team notified'],
     label: 'Drowning in spreadsheets',
     icon: Table2,
     example: 'Enter a customer or order once and give everyone the same view of its status.',
@@ -12,6 +13,7 @@ const workflows = [
   },
   {
     id: 'appointments',
+    steps: ['New booking', 'Calendar updated', 'Reminder sent'],
     label: 'Coordinating appointments',
     icon: CalendarDays,
     example:
@@ -20,6 +22,7 @@ const workflows = [
   },
   {
     id: 'invoices',
+    steps: ['Quote approved', 'Invoice created', 'Payment tracked'],
     label: 'Creating quotes and invoices',
     icon: FileText,
     example:
@@ -28,6 +31,7 @@ const workflows = [
   },
   {
     id: 'integrations',
+    steps: ['New booking', 'Apps synced', 'Task assigned'],
     label: 'Moving data between apps',
     icon: Plug,
     example:
@@ -41,9 +45,9 @@ export function WorkflowFinder() {
   const [selected, setSelected] = useState(workflows[0])
 
   return (
-    <IslandShell id="workflows" className="scroll-mt-32 rounded-2xl p-5 sm:p-8">
+    <IslandShell id="workflows" className="workflow-console scroll-mt-32 rounded-3xl p-5 sm:p-8">
       <fieldset>
-        <legend className="mb-4 font-display text-3xl tracking-tight">
+        <legend className="mb-5 font-display text-3xl tracking-tight">
           What’s slowing down your business?
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -57,7 +61,7 @@ export function WorkflowFinder() {
                 onChange={() => setSelected(workflow)}
                 className="peer sr-only"
               />
-              <span className="flex h-full min-h-14 items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-medium transition peer-checked:border-lagoon-deep peer-checked:bg-brand-tint peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+              <span className="flex h-full min-h-14 items-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium transition hover:bg-white/10 peer-checked:border-[#95f2cb] peer-checked:bg-[#1a5043] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 <workflow.icon size={18} className="shrink-0" aria-hidden="true" />
                 {workflow.label}
               </span>
@@ -65,14 +69,32 @@ export function WorkflowFinder() {
           ))}
         </div>
       </fieldset>
-      <div className="mt-5 rounded-xl bg-brand-tint p-4 sm:p-5" aria-live="polite">
-        <h2 className="text-sm font-semibold">What could be automated?</h2>
+      <div
+        className="mt-5 rounded-2xl border border-white/15 bg-white/8 p-4 sm:p-5"
+        aria-live="polite"
+      >
+        <h2 className="text-sm font-semibold">Example automation</h2>
+        <ol key={selected.id} className="workflow-steps my-4 grid gap-2 sm:grid-cols-3">
+          {selected.steps.map((step) => (
+            <li
+              key={step}
+              className="flex min-h-14 items-center justify-between gap-2 rounded-lg border border-white/20 bg-[#103e35] px-3 py-2 text-sm font-semibold"
+            >
+              {step}
+              <ArrowRight
+                aria-hidden="true"
+                size={15}
+                className="workflow-arrow shrink-0 text-[#95f2cb]"
+              />
+            </li>
+          ))}
+        </ol>
         <p className="mt-2 leading-relaxed">{selected.example}</p>
-        <p className="mt-2 text-sm leading-relaxed text-sea-ink-soft">{selected.outcome}</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#b5dace]">{selected.outcome}</p>
       </div>
       <a
         href="#calculator"
-        className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+        className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#95f2cb]!"
       >
         Estimate your savings <ArrowDown size={16} aria-hidden="true" />
       </a>
