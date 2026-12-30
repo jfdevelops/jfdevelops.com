@@ -1,20 +1,13 @@
 # Docs routes
 
-All documentation UI and runtime code lives beside the docs routes.
+The documentation catalog is served at the root of docs.jfdevelops.com. The shared package route resolves each library, framework, version, and page.
 
-```
-docs/
-  index.tsx                      # / catalog
-  -components/                   # shared docs UI (status, layout, mdx, reader)
-  -utils/                        # shared snapshot client/runtime + library registry
-  react-layout/                  # dedicated library routes
-  multi-step-form/
-  create-error/
-  cli/
-  skills/
-```
+~~~text
+(docs)/
+  index.tsx            # Catalog at /
+  $package/            # /<library>/<framework>/<version>/<page>
+  -components/         # Docs layout and rendering
+  -utils/              # Library registry and snapshot runtime
+~~~
 
-Each library folder is a thin binder that hardcodes the library id and reuses the
-shared loader/page. Catalog metadata stays in `-utils/libraries.ts`. Snapshots
-keep Twoslash hover types and load from the `jfdevelops-docs` R2 bucket. See
-[docs/site-docs.md](../../../../../docs/site-docs.md).
+Snapshots retain their stored navigation format. The viewer maps those links to the public routes and preserves Twoslash hover types. See [the docs architecture](../../../../../docs/site-docs.md).

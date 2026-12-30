@@ -12,6 +12,11 @@ const config = defineConfig(() => {
   return {
     cacheDir: isVitest ? 'node_modules/.vite-test' : 'node_modules/.vite',
     envDir: fileURLToPath(new URL('../..', import.meta.url)),
+    server: {
+      host: process.env.HOST ?? '127.0.0.1',
+      port: Number(process.env.PORT ?? 3000),
+      strictPort: true,
+    },
     resolve: { tsconfigPaths: true },
     test: {
       exclude: [...configDefaults.exclude, '.docs-cache/**', '.docs-content/**'],

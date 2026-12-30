@@ -9,7 +9,7 @@ This pnpm workspace contains two TanStack Start apps deployed as Cloudflare Work
 
 Use the Node version in `.nvmrc` and run `pnpm install --frozen-lockfile` from the workspace root. Run `pnpm test`, `pnpm typecheck`, and `pnpm build` to check both apps. Builds regenerate each app’s TanStack route tree.
 
-The consulting site reads Vite environment variables from the repository root. Set `VITE_CONVEX_URL` for your local Convex deployment. Run `pnpm convex:dev` from the workspace root and use [the environment example](.env.example) for its email settings.
+The consulting site reads Vite environment variables from the repository root. Set `VITE_CONVEX_URL` for your local Convex deployment. Convex CLI commands run in `apps/site`. Keep the Convex deployment selection in `apps/site/.env.local`, or pass it through the process environment. Run `pnpm convex:dev` from the workspace root and use [the environment example](.env.example) for its email settings.
 
 The docs app prepares local snapshots on startup. Use `pnpm docs:snapshot` to refresh them manually or set `VITE_DOCS_SNAPSHOT_ORIGIN` to a loopback snapshot server when starting the docs app. See [the docs architecture](docs/site-docs.md) for the publishing workflow.
 
