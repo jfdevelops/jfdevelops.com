@@ -1,6 +1,16 @@
-import { ArrowDown, ArrowRight, CalendarDays, FileText, Plug, Table2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  FileText,
+  Play,
+  Plug,
+  Table2,
+} from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { IslandShell } from '@/components/ui/island-shell'
+import { cn } from '@/lib/utils'
 
 const workflows = [
   {
@@ -44,6 +54,27 @@ export function WorkflowFinder() {
   const name = useId()
   const [selected, setSelected] = useState(workflows[0])
 
+  const [completed, setCompleted] = useState(0)
+  const [running, setRunning] = useState(false)
+  const finished = completed === selected.steps.length
+
+  useEffect(() => {
+    if (!running || finished) {
+      return
+    }
+
+    const timer = window.setTimeout(() => setCompleted(completed + 1), 420)
+
+    return () => window.clearTimeout(timer)
+  }, [running, finished, completed])
+
+  function runWorkflow() {
+    setCompleted(
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? selected.steps.length : 0,
+    )
+    setRunning(true)
+  }
+
   return (
     <IslandShell id="workflows" className="workflow-console scroll-mt-32 rounded-3xl p-5 sm:p-8">
       <fieldset>
@@ -58,7 +89,11 @@ export function WorkflowFinder() {
                 name={name}
                 value={workflow.id}
                 checked={selected.id === workflow.id}
-                onChange={() => setSelected(workflow)}
+                onChange={() => {
+                  setSelected(workflow)
+                  setCompleted(0)
+                  setRunning(false)
+                }}
                 className="peer sr-only"
               />
               <span className="flex h-full min-h-14 items-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium transition hover:bg-white/10 peer-checked:border-[#95f2cb] peer-checked:bg-[#1a5043] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
@@ -73,22 +108,46 @@ export function WorkflowFinder() {
         className="mt-5 rounded-2xl border border-white/15 bg-white/8 p-4 sm:p-5"
         aria-live="polite"
       >
-        <h2 className="text-sm font-semibold">Example automation</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Example automation</h2>
+          <button
+            type="button"
+            onClick={runWorkflow}
+            disabled={running && !finished}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#c9ff75] px-3 text-sm font-bold text-[#102218] disabled:opacity-60"
+          >
+            <Play size={15} aria-hidden="true" /> {finished ? 'Run again' : 'Run workflow'}
+          </button>
+        </div>
         <ol key={selected.id} className="workflow-steps my-4 grid gap-2 sm:grid-cols-3">
-          {selected.steps.map((step) => (
+          {selected.steps.map((step, index) => (
             <li
               key={step}
-              className="flex min-h-14 items-center justify-between gap-2 rounded-lg border border-white/20 bg-[#103e35] px-3 py-2 text-sm font-semibold"
+              className={cn(
+                'workflow-node flex min-h-14 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold',
+                index < completed && 'workflow-node-complete',
+              )}
             >
               {step}
-              <ArrowRight
-                aria-hidden="true"
-                size={15}
-                className="workflow-arrow shrink-0 text-[#95f2cb]"
-              />
+              {index < completed ? (
+                <Check aria-hidden="true" size={16} />
+              ) : (
+                <ArrowRight
+                  aria-hidden="true"
+                  size={15}
+                  className="workflow-arrow shrink-0 text-[#95f2cb]"
+                />
+              )}
             </li>
           ))}
         </ol>
+        <p role="status" className="min-h-5 text-xs font-semibold text-[#c9ff75]">
+          {finished
+            ? 'Workflow complete'
+            : running
+              ? `${selected.steps[completed]}…`
+              : 'Ready to run'}
+        </p>
         <p className="mt-2 leading-relaxed">{selected.example}</p>
         <p className="mt-2 text-sm leading-relaxed text-[#b5dace]">{selected.outcome}</p>
       </div>

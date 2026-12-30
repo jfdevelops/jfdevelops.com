@@ -10,20 +10,22 @@ export const Route = createFileRoute('/(home)/')({ component: Home })
 
 function Home() {
   return (
-    <PageWrap as="main" className="space-y-20 px-4 pt-10 pb-8 sm:space-y-28 sm:pt-16">
+    <main>
       <Hero />
-      <div className="home-scroll-reveal">
-        <CaseStudies />
-      </div>
-      <div className="home-scroll-reveal">
-        <SavingsCalculator />
-      </div>
-      <div className="home-scroll-reveal">
-        <About />
-      </div>
-      <div className="home-scroll-reveal">
-        <Contact />
-      </div>
-    </PageWrap>
+      <PageWrap className="space-y-20 px-4 py-16 sm:space-y-28 sm:py-24">
+        <div className="home-scroll-reveal">
+          <CaseStudies />
+        </div>
+        <div className="home-scroll-reveal">
+          <SavingsCalculator />
+        </div>
+        <div className="home-scroll-reveal">
+          <About />
+        </div>
+        <div className="home-scroll-reveal">
+          <Contact />
+        </div>
+      </PageWrap>
+    </main>
   )
 }

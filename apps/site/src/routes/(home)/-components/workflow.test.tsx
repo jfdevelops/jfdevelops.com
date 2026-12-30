@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { WorkflowFinder } from './workflow-finder'
 import { SavingsCalculator } from '../-sections/savings-calculator'
 
@@ -36,4 +36,17 @@ it('estimates annual and monthly savings from the current inputs', () => {
   expect(screen.getByText('$3,900')).toBeDefined()
   expect(screen.getByText('$325')).toBeDefined()
   expect(screen.getByText('130')).toBeDefined()
+})
+
+it('runs the selected workflow without delays when reduced motion is enabled', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  try {
+    render(<WorkflowFinder />)
+    fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
+    expect(screen.getByRole('status').textContent).toBe('Workflow complete')
+    fireEvent.click(screen.getByRole('radio', { name: 'Coordinating appointments' }))
+    expect(screen.getByRole('status').textContent).toBe('Ready to run')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

@@ -387,3 +387,36 @@
 @keyframes result-bar-fill {
   from { transform: scaleX(0); }
 }
+
+.automation-stage {
+  color: #f0fff5;
+  background:
+    radial-gradient(ellipse at 82% 8%, #43672375, transparent 48%),
+    radial-gradient(ellipse at 12% 85%, #0d5b4d82, transparent 57%),
+    #0b1914;
+}
+.automation-stage em {
+  font-weight: inherit;
+}
+.automation-stage .workflow-console {
+  background:
+    radial-gradient(#b8e9a92d 1px, transparent 1px) 0 0 / 17px 17px,
+    #11281e;
+  border-color: #63896b;
+  box-shadow: 0 0 75px #a6ff501c, 0 18px 64px #0006;
+}
+.workflow-node {
+  background: #17382b;
+  border-color: #547766;
+}
+.workflow-node-complete {
+  color: #e1ffb8;
+  background: #284820;
+  border-color: #c9ff75;
+  box-shadow: 0 0 14px #c9ff7530;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-node {
+    transition: background 240ms, border-color 240ms, box-shadow 240ms;
+  }
+}
