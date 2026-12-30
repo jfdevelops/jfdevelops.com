@@ -148,7 +148,7 @@ export function WorkflowFinder({ onSelect }: { onSelect?: (task: string) => void
             <em>time back.</em>
           </h1>
           <p className="flow-intro">
-            Pick a task you repeat. Scroll to see how I’d automate it for your business.
+            Pick a task you repeat. Scroll to see how we’d automate it for your business.
           </p>
           <fieldset className="flow-options">
             <legend className="sr-only">What’s slowing down your business?</legend>

@@ -15,7 +15,6 @@ const sectionLinks = [
   { hash: 'workflows', label: 'Workflows' },
   { hash: 'calculator', label: 'Savings' },
   { hash: 'case-studies', label: 'Work' },
-  { hash: 'about', label: 'About' },
 ]
 
 export default function Header() {

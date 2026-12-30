@@ -1,65 +1,64 @@
-import { FeatureCard } from '@/components/ui/island-shell'
-import { Kicker } from '@/components/ui/kicker'
-
 const projects = [
   {
     name: 'Nutrition with Dvora',
-    category: 'Appointment management',
-    detail: 'Built software to simplify how a nutrition practice manages appointments.',
+    focus: 'Practice scheduling',
+    detail:
+      'A simpler way for the practice to manage client appointments and keep its schedule up to date.',
   },
   {
     name: 'Glammed by Arielie',
-    category: 'Customer bookings',
-    detail: 'Developed booking software to streamline how customers schedule beauty services.',
-  },
-  {
-    name: 'Healthcare platform',
-    category: 'Data processing',
-    detail:
-      'Reduced database round trips by 50% on a platform that processed more than 100,000 records daily.',
+    focus: 'Online booking',
+    detail: 'A booking flow that lets clients schedule beauty services online.',
   },
   {
     name: 'Shidduch application',
-    category: 'Custom software',
-    detail: 'Built an application around the specific requirements of a matchmaking workflow.',
+    focus: 'Matchmaking',
+    detail:
+      'Custom software built around the criteria matchmakers use to evaluate potential introductions.',
   },
 ]
 
 export function CaseStudies() {
   return (
-    <section id="case-studies" className="scroll-mt-32">
-      <Kicker>Selected work</Kicker>
-      <h2 className="mt-3 mb-6 font-display text-4xl tracking-tight">
-        Real businesses, real workflows
+    <section id="case-studies" className="scroll-mt-28" aria-labelledby="work-title">
+      <h2 id="work-title" className="company-title">
+        Selected <em>work.</em>
       </h2>
-      <figure className="mb-5 grid gap-6 rounded-2xl border border-line bg-brand-tint p-6 md:grid-cols-2 md:items-center sm:p-8">
-        <figcaption>
-          <Kicker>Healthcare platform</Kicker>
-          <p className="mt-2 font-display text-5xl tracking-tight">50% fewer</p>
-          <p className="mt-2 text-sea-ink-soft">
-            database round trips on a platform processing over 100,000 records daily.
+      <article className="work-feature">
+        <div>
+          <p className="flow-eyebrow">Healthcare · Data infrastructure</p>
+          <h3 className="mt-5 max-w-[17ch] font-display text-3xl leading-tight tracking-tight sm:text-4xl">
+            Half the database calls for a high-volume platform
+          </h3>
+          <p className="mt-4 max-w-md leading-relaxed text-sea-ink-soft">
+            We reduced database round trips by 50% on a healthcare platform processing more than
+            100,000 records a day.
           </p>
-        </figcaption>
-        <div className="grid gap-4" aria-hidden="true">
-          <div className="text-sm">
-            Before
-            <div className="mt-2 h-4 rounded-full bg-sea-ink/25" />
-          </div>
-          <div className="text-sm">
-            After
-            <div className="result-bar mt-2 h-4 w-1/2 origin-left rounded-full bg-lagoon-deep" />
-          </div>
         </div>
-      </figure>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {projects.map((project) => (
-          <FeatureCard as="article" key={project.name} className="rounded-xl p-6">
-            <Kicker>{project.category}</Kicker>
-            <h3 className="mt-2 font-display text-2xl">{project.name}</h3>
-            <p className="mt-3 leading-relaxed text-sea-ink-soft">{project.detail}</p>
-          </FeatureCard>
-        ))}
-      </div>
+        <figure className="work-chart">
+          <figcaption>Database round trips</figcaption>
+          <div className="work-series">
+            Before<span>100%</span>
+          </div>
+          <div className="work-track">
+            <div className="work-baseline" />
+          </div>
+          <div className="work-series">
+            After<span>50%</span>
+          </div>
+          <div className="work-track">
+            <div className="result-bar" />
+          </div>
+          <p className="mt-4 text-xs text-sea-ink-soft">Relative to the original workload</p>
+        </figure>
+      </article>
+      {projects.map((project) => (
+        <article key={project.name} className="work-row">
+          <h3>{project.name}</h3>
+          <p className="flow-eyebrow">{project.focus}</p>
+          <p className="leading-relaxed text-sea-ink-soft">{project.detail}</p>
+        </article>
+      ))}
     </section>
   )
 }

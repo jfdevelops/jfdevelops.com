@@ -9,7 +9,7 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="mt-24 border-t border-line px-4 pb-14 pt-12 text-sea-ink-soft">
+    <footer className="company-footer border-t border-line px-4 pb-14 pt-12 text-sea-ink-soft">
       <PageWrap className="grid gap-10 sm:grid-cols-3">
         <div>
           <Link
@@ -33,7 +33,7 @@ export default function Footer() {
             </li>
             <li>
               <FooterLink to="/" hash="case-studies">
-                Case studies
+                Selected work
               </FooterLink>
             </li>
             <li>
@@ -47,9 +47,7 @@ export default function Footer() {
           <Kicker className="mb-3">Company</Kicker>
           <ul className="space-y-2 p-0">
             <li>
-              <FooterLink to="/" hash="about">
-                About
-              </FooterLink>
+              <a href="https://docs.jfdevelops.com/">Documentation</a>
             </li>
             <li>
               <FooterLink to="/" hash="contact">

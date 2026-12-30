@@ -40,7 +40,7 @@ export function ContactForm({ task, hours }: { task: string; hours: string }) {
         setSubmitted(true)
       } catch {
         setError(
-          'Something went wrong sending your message. Please try again or email me directly.',
+          'Something went wrong sending your message. Please try again or email us directly.',
         )
       }
     },
@@ -53,7 +53,7 @@ export function ContactForm({ task, hours }: { task: string; hours: string }) {
           Thanks &mdash; message received
         </h3>
         <p className="mb-4 text-sm leading-relaxed text-sea-ink-soft">
-          I&apos;ll get back to you shortly. You can also email me directly using the option nearby.
+          We’ll review your workflow and follow up by email.
         </p>
         <PillButton
           variant="secondary"

@@ -25,7 +25,7 @@ export const Route = createRootRouteWithContext<{
       {
         name: 'description',
         content:
-          'Joey Finkel helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
+          'JF Develops helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
       },
       {
         name: 'theme-color',
@@ -38,7 +38,7 @@ export const Route = createRootRouteWithContext<{
       {
         property: 'og:description',
         content:
-          'Joey Finkel helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
+          'JF Develops helps small businesses automate repetitive work and build software around their workflows. Based on Long Island, NY.',
       },
       {
         property: 'og:type',

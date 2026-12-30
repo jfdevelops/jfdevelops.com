@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PageWrap } from '@/components/ui/page-wrap'
-import { About } from './-sections/about'
 import { CaseStudies } from './-sections/case-studies'
 import { Contact } from './-sections/contact'
 import { Hero } from './-sections/hero'
@@ -14,7 +13,7 @@ function Home() {
   const [hours, setHours] = useState('10')
 
   return (
-    <main>
+    <main className="company-page">
       <Hero onSelect={setTask} />
       <PageWrap className="space-y-20 px-4 py-16 sm:space-y-28 sm:py-24">
         <div className="home-scroll-reveal">
@@ -22,9 +21,6 @@ function Home() {
         </div>
         <div className="home-scroll-reveal">
           <CaseStudies />
-        </div>
-        <div className="home-scroll-reveal">
-          <About />
         </div>
         <div className="home-scroll-reveal">
           <Contact task={task} hours={hours} />

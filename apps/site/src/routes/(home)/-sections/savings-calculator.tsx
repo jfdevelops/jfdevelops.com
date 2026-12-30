@@ -28,12 +28,12 @@ export function SavingsCalculator({
   const annualValue = annualHours * Math.max(0, Number(rate) || 0)
 
   return (
-    <IslandShell as="section" id="calculator" className="scroll-mt-32 rounded-2xl p-6 sm:p-10">
+    <IslandShell as="section" id="calculator" className="company-calculator scroll-mt-28">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
           <Kicker>{task ?? 'Savings calculator'}</Kicker>
-          <h2 className="mt-3 font-display text-4xl leading-tight tracking-tight">
-            What’s your time worth?
+          <h2 className="company-title mt-4">
+            What’s your <em>time worth?</em>
           </h2>
           <div className="mt-6 grid grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-medium">
@@ -74,7 +74,7 @@ export function SavingsCalculator({
             </label>
           </div>
         </div>
-        <div className="rounded-xl bg-brand-tint p-5 sm:p-7">
+        <div className="estimate-sheet p-5 sm:p-8">
           <dl aria-live="polite" className="grid grid-cols-2 gap-5">
             <div className="col-span-2 border-b border-line pb-5">
               <dt className="text-sm font-semibold">Potential annual labor value recovered</dt>
