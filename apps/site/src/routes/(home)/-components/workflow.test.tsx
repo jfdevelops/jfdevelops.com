@@ -2,8 +2,8 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WorkflowFinder } from './workflow-finder'
 import { SavingsCalculator } from '../-sections/savings-calculator'
+import { WorkflowFinder } from './workflow-finder'
 
 afterEach(cleanup)
 

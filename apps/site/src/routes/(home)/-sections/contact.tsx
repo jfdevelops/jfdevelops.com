@@ -15,7 +15,7 @@ function Content({
   return <IslandShell className={cn('rounded-2xl p-6 sm:p-8 mb-0', className)} {...props} />
 }
 
-export function Contact() {
+export function Contact({ task, hours }: { task: string; hours: string }) {
   return (
     <section id="contact" className="scroll-mt-32">
       <div className="grid gap-4 lg:grid-cols-5">
@@ -28,7 +28,7 @@ export function Contact() {
             Tell me how the work gets done today. We’ll talk through where automation could save you
             time.
           </p>
-          <ContactForm />
+          <ContactForm task={task} hours={hours} />
         </Content>
 
         <Content className="flex flex-col gap-4 bg-brand-tint shadow-none lg:col-span-2">

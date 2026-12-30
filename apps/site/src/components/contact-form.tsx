@@ -9,7 +9,7 @@ import { FormTextarea } from './form/form-textarea'
 import { PillButton } from './pill-button'
 import { FeatureCard } from './ui/island-shell'
 
-export function ContactForm() {
+export function ContactForm({ task, hours }: { task: string; hours: string }) {
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitMessage = useMutation({
@@ -131,6 +131,24 @@ export function ContactForm() {
         )}
       </form.Field>
 
+      <button
+        type="button"
+        className="min-h-11 rounded-lg bg-brand-tint px-4 py-2 text-left text-sm font-medium"
+        onClick={() => {
+          const current = form.getFieldValue('message').trim()
+
+          if (!current.includes(task)) {
+            form.setFieldValue('message', [current, task].filter(Boolean).join('\\n'))
+          }
+
+          if (!form.getFieldValue('weeklyHours') && Number(hours) >= 0) {
+            form.setFieldValue('weeklyHours', hours)
+          }
+        }}
+      >
+        Use my example · {task}
+        {hours && Number(hours) >= 0 ? ` · ${hours} hours/week` : ''}
+      </button>
       <form.Field name="message">
         {(field) => (
           <div>

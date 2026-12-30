@@ -10,8 +10,18 @@ const currency = new Intl.NumberFormat('en-US', {
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
 
-export function SavingsCalculator() {
-  const [hours, setHours] = useState('10')
+export function SavingsCalculator({
+  task,
+  hours: sharedHours,
+  onHoursChange,
+}: {
+  task?: string
+  hours?: string
+  onHoursChange?: (hours: string) => void
+}) {
+  const [localHours, setLocalHours] = useState('10')
+  const hours = sharedHours ?? localHours
+  const setHours = onHoursChange ?? setLocalHours
   const [rate, setRate] = useState('25')
   const [share, setShare] = useState(80)
   const annualHours = (Math.max(0, Number(hours) || 0) * 52 * share) / 100
@@ -21,9 +31,9 @@ export function SavingsCalculator() {
     <IslandShell as="section" id="calculator" className="scroll-mt-32 rounded-2xl p-6 sm:p-10">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
-          <Kicker>Savings calculator</Kicker>
+          <Kicker>{task ?? 'Savings calculator'}</Kicker>
           <h2 className="mt-3 font-display text-4xl leading-tight tracking-tight">
-            How much could automation save your business?
+            What’s your time worth?
           </h2>
           <div className="mt-6 grid grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-medium">
@@ -57,7 +67,7 @@ export function SavingsCalculator() {
                 min="0"
                 max="100"
                 value={share}
-                aria-valuetext={share + '%'}
+                aria-valuetext={String(share).concat('%')}
                 onChange={(event) => setShare(Number(event.target.value))}
                 className="min-h-8 w-full accent-lagoon-deep"
               />
