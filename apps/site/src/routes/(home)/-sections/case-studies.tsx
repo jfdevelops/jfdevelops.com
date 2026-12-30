@@ -1,23 +1,3 @@
-const projects = [
-  {
-    name: 'Nutrition with Dvora',
-    focus: 'Practice scheduling',
-    detail:
-      'A simpler way for the practice to manage client appointments and keep its schedule up to date.',
-  },
-  {
-    name: 'Glammed by Arielie',
-    focus: 'Online booking',
-    detail: 'A booking flow that lets clients schedule beauty services online.',
-  },
-  {
-    name: 'Shidduch application',
-    focus: 'Matchmaking',
-    detail:
-      'Custom software built around the criteria matchmakers use to evaluate potential introductions.',
-  },
-]
-
 export function CaseStudies() {
   return (
     <section id="case-studies" className="scroll-mt-28" aria-labelledby="work-title">
@@ -26,39 +6,38 @@ export function CaseStudies() {
       </h2>
       <article className="work-feature">
         <div>
-          <p className="flow-eyebrow">Healthcare · Data infrastructure</p>
-          <h3 className="mt-5 max-w-[17ch] font-display text-3xl leading-tight tracking-tight sm:text-4xl">
-            Half the database calls for a high-volume platform
-          </h3>
+          <p className="flow-eyebrow">Custom booking software</p>
+          <h3 className="work-heading">One booking platform, two industries</h3>
           <p className="mt-4 max-w-md leading-relaxed text-sea-ink-soft">
-            We reduced database round trips by 50% on a healthcare platform processing more than
-            100,000 records a day.
+            We built a booking platform that adapts to how each business schedules its services. A
+            makeup artist and a nutrition practice use the same foundation for different parts of
+            the appointment process.
           </p>
         </div>
-        <figure className="work-chart">
-          <figcaption>Database round trips</figcaption>
-          <div className="work-series">
-            Before<span>100%</span>
+        <dl className="booking-clients">
+          <div>
+            <dt>Glammed by Arielie</dt>
+            <dd>Clients book makeup services online through a step-by-step booking form.</dd>
           </div>
-          <div className="work-track">
-            <div className="work-baseline" />
+          <div>
+            <dt>Nutrition with Dvora</dt>
+            <dd>
+              The practice manages nutrition appointments and keeps its client schedule up to date.
+            </dd>
           </div>
-          <div className="work-series">
-            After<span>50%</span>
-          </div>
-          <div className="work-track">
-            <div className="result-bar" />
-          </div>
-          <p className="mt-4 text-xs text-sea-ink-soft">Relative to the original workload</p>
-        </figure>
+        </dl>
       </article>
-      {projects.map((project) => (
-        <article key={project.name} className="work-row">
-          <h3>{project.name}</h3>
-          <p className="flow-eyebrow">{project.focus}</p>
-          <p className="leading-relaxed text-sea-ink-soft">{project.detail}</p>
-        </article>
-      ))}
+      <article className="work-feature border-y border-line">
+        <div>
+          <p className="flow-eyebrow">Interactive storytelling</p>
+          <h3 className="work-heading">The King of Vinland’s Saga</h3>
+        </div>
+        <p className="max-w-lg text-lg leading-relaxed text-sea-ink-soft">
+          An illustrated website invites readers into the world of the novel. A
+          cinematic opening leads into the story, a map of Vinland, and the historical research
+          behind the book.
+        </p>
+      </article>
     </section>
   )
 }

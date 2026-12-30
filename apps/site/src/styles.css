@@ -402,11 +402,9 @@
   }
   @supports (animation-timeline:view()) {
     .home-scroll-reveal { animation:flow-reveal linear both; animation-timeline:view(); animation-range:entry 0% entry 40%; }
-    .result-bar { animation:flow-fill linear both; animation-timeline:view(); animation-range:entry 0% cover 30%; }
   }
 }
 @keyframes flow-reveal { from { opacity:.65; transform:translateY(28px); } }
-@keyframes flow-fill { from { transform:scaleX(0); } }
 
 :root.light {
   --sea-ink: #132d28;
@@ -444,7 +442,7 @@
 .company-page .flow-copy em, .company-page .flow-demo a, .company-title em { color:var(--lagoon-deep); }
 .company-title { font: 550 clamp(2.65rem,5vw,4.8rem)/1 "Fraunces",Georgia,serif; letter-spacing:-.06em; }
 .company-calculator { background:transparent; border:0; box-shadow:none; }
-.estimate-sheet, .work-chart {
+.estimate-sheet, .booking-clients {
   border:1px solid var(--line);
   border-radius:1.5rem;
   background:radial-gradient(#47816220 1px, transparent 1px) 0 0 / 17px 17px, var(--surface-strong);
@@ -452,20 +450,20 @@
 }
 .work-feature, .company-contact { display:grid; gap:2rem; grid-template-columns:minmax(0,1fr); }
 .work-feature { align-items:center; padding:clamp(2rem,5vw,4rem) 0; }
-.work-chart { padding:clamp(1.25rem,3vw,2.25rem); }
-.work-chart figcaption { font-weight:650; }
-.work-series { display:flex; justify-content:space-between; margin:1.25rem 0 .5rem; font-size:.875rem; }
-.work-series span { font-variant-numeric:tabular-nums; font-weight:650; }
-.work-track { overflow:hidden; border-radius:6px; background:var(--brand-tint); }
-.work-baseline, .result-bar { height:1.15rem; background:var(--sea-ink-soft); }
-.result-bar { width:50%; transform-origin:left; background:var(--lagoon-deep); }
-.work-row { border-top:1px solid var(--line); padding:1.75rem 0; display:grid; gap:.7rem; align-items:center; }
-.work-row:last-child { border-bottom:1px solid var(--line); }
-.work-row h3 { font: 500 clamp(1.6rem,2.6vw,2rem)/1.15 "Fraunces",Georgia,serif; letter-spacing:-.035em; }
+.work-heading {
+  margin-top: 1rem;
+  max-width: 19ch;
+  font: 500 clamp(2rem, 3.5vw, 3rem)/1.08 "Fraunces", Georgia, serif;
+  letter-spacing: -.045em;
+}
+.booking-clients { padding: 0 clamp(1.25rem, 3vw, 2.25rem); }
+.booking-clients > div { padding: 1.5rem 0; }
+.booking-clients > div + div { border-top: 1px solid var(--line); }
+.booking-clients dt { font-weight: 650; }
+.booking-clients dd { margin-top: .4rem; color: var(--sea-ink-soft); line-height: 1.6; }
 .company-contact form { padding:clamp(1rem,3vw,2.25rem); border-radius:1.5rem; background:var(--surface-strong); border:1px solid var(--line); }
 .company-footer { background:var(--bg-base); }
 @media (min-width: 850px) {
   .work-feature, .company-contact { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6%; }
-  .work-row { grid-template-columns:1.1fr .8fr 1.5fr; gap:2rem; }
   .company-contact > div:first-child { align-self:start; position:sticky; top:7rem; }
 }
