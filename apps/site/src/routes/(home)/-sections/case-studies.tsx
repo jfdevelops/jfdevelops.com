@@ -16,11 +16,25 @@ export function CaseStudies() {
         </div>
         <dl className="booking-clients">
           <div>
-            <dt>Glammed by Arielie</dt>
+            <dt>
+              <a
+                className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+                href="https://glammedbyarielie.com/"
+              >
+                Glammed by Arielie<span aria-hidden="true">↗</span>
+              </a>
+            </dt>
             <dd>Clients book makeup services online through a step-by-step booking form.</dd>
           </div>
           <div>
-            <dt>Nutrition with Dvora</dt>
+            <dt>
+              <a
+                className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+                href="https://nutritionwithdvora.com/"
+              >
+                Nutrition with Dvora<span aria-hidden="true">↗</span>
+              </a>
+            </dt>
             <dd>
               The practice manages nutrition appointments and keeps its client schedule up to date.
             </dd>
@@ -33,9 +47,8 @@ export function CaseStudies() {
           <h3 className="work-heading">The King of Vinland’s Saga</h3>
         </div>
         <p className="max-w-lg text-lg leading-relaxed text-sea-ink-soft">
-          An illustrated website invites readers into the world of the novel. A
-          cinematic opening leads into the story, a map of Vinland, and the historical research
-          behind the book.
+          An illustrated website invites readers into the world of the novel. A cinematic opening
+          leads into the story, a map of Vinland, and the historical research behind the book.
         </p>
       </article>
     </section>
