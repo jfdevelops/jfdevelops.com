@@ -28,7 +28,7 @@ npx @tanstack/intent@latest list
 ## Stack
 
 - **Framework:** TanStack Start (React, blank starter)
-- **Router:** TanStack Router (file-based routes in `src/routes`)
+- **Router:** TanStack Router (file-based routes in each app’s `src/routes`)
 - **Data:** TanStack Query with SSR integration (`@tanstack/react-router-ssr-query`)
 - **Forms:** TanStack Form (`@tanstack/react-form`)
 - **Intent:** TanStack Intent skills installed for local package guidance
@@ -39,19 +39,14 @@ npx @tanstack/intent@latest list
 ## Project layout
 
 ```
-src/
-  routes/          # TanStack Router file routes
-    docs/          # Docs routes; shared -components/-utils, $package dynamic route
-  components/      # Shared site UI
-packages/
-  <package>/docs/  # Legacy placeholders; not consumed
-public/
-  brand/            # Active logo and app icon assets
+apps/
+  site/  # Consulting site and Convex contact backend
+  docs/  # Documentation viewer and snapshot tooling
 ```
 
 ## Docs architecture
 
-Library repositories are registered in `src/routes/docs/-utils/libraries.ts` with their main branch. A
+Library repositories are registered in `apps/docs/src/routes/(docs)/-utils/libraries.ts` with their main branch. A
 GitHub workflow, triggered by library pushes, generates Fumadocs snapshots and publishes them to
 the `jfdevelops-docs` R2 bucket. The deployed Worker reads each library's pointer from R2 on every
 request, loads metadata and requested pages on demand, and serves cached HTML. Normal
@@ -63,9 +58,9 @@ Keep Framework above Version; companion packages remain ordinary plugin/devtools
 
 ### Cloudflare (deployment)
 
-- Config: `wrangler.jsonc`, `vite.config.ts` (`@cloudflare/vite-plugin`)
-- Local deploy: `npm run deploy` (builds then `wrangler deploy`)
-- CI/CD: `.github/workflows/ci.yml`
+- Config: `apps/site/wrangler.jsonc` and `apps/docs/wrangler.jsonc`, with Vite configured in each app
+- Local deploy: `pnpm --filter @jfdevelops/site deploy` or `pnpm --filter @jfdevelops/docs deploy`
+- CI/CD: `.github/workflows/deploy.yml`
   - Pull requests: install, generate routes, test, build
   - Push to `main`: same checks, then deploy via `cloudflare/wrangler-action@v3`
 - GitHub repository secrets (required for auto-deploy):
@@ -95,19 +90,15 @@ None required for local development. When adding server features:
 ## Scripts
 
 ```bash
-npm run dev          # Local dev server (port 3000)
-npm run build        # Production build
-npm run preview      # Preview production build
-npm run deploy       # Build + deploy to Cloudflare Workers
-npm run generate-routes  # Regenerate routeTree.gen.ts
-npm run test         # Vitest
+pnpm dev          # Consulting site
+pnpm dev:docs     # Documentation viewer
+pnpm build        # Build both Workers and regenerate route trees
+pnpm test         # Run both app test suites
 ```
 
 ## Known gotchas
 
 - TanStack Start requires Node `>=22.12.0` (engine warnings on older Node)
-- Regenerate routes after adding route files: `npm run generate-routes`
-- Docs are build-time bundled — new markdown requires a rebuild
 - `routeTree.gen.ts` is generated; do not hand-edit
 
 ## Next steps

@@ -3,14 +3,14 @@
 The website uses Fumadocs HomeLayout, DocsLayout, MDX components, code tabs and
 Twoslash popups. Documentation content is loaded on demand from snapshots in the
 `jfdevelops-docs` R2 bucket (Worker binding `DOCS_SNAPSHOTS`). Route UI, MDX/Twoslash components, and the snapshot runtime live under
-`src/routes/docs/`: shared pieces in `-components/` / `-utils/`, plus a single
+`apps/docs/src/routes/(docs)/`: shared pieces in `-components/` / `-utils/`, plus a single
 `$package` dynamic route whose package param is validated against the
 react-layout docs resource vocabulary. Snapshot generate outputs stay under
 `.docs-cache/generated/`.
 
 ## Repository list
 
-`src/routes/docs/-utils/libraries.ts` is the single registry for docs libraries:
+`apps/docs/src/routes/(docs)/-utils/libraries.ts` is the single registry for docs libraries:
 presentation metadata, npm package name, GitHub repository, and snapshot wiring.
 Frameworks, versions, defaults, navigation and page titles come from the
 library-generated schema-v2 manifest. Adding a repository changes this allowlist
@@ -125,8 +125,8 @@ fragment remains its own module so repeated example variable names do not confli
 A fragment that relies on application-specific setup needs that real setup to infer
 its types. Libraries can supply a sibling `<page>.context.tsx` file with the imports
 and declarations used by their examples; it refreshes with their docs. Existing
-site compatibility contexts live under `docs/type-contexts/<library>/<framework>/<version>`.
-Relative imports such as `./registration` must resolve to real `.ts` or `.tsx` files beside the page, or to shared modules under `docs/type-contexts/<library>/<framework>/<version>`. The generator includes these files and their relative dependencies as hidden virtual modules. Missing modules produce a diagnostic naming the library and page.
+site compatibility contexts live under `apps/docs/docs/type-contexts/<library>/<framework>/<version>`.
+Relative imports such as `./registration` must resolve to real `.ts` or `.tsx` files beside the page, or to shared modules under `apps/docs/docs/type-contexts/<library>/<framework>/<version>`. The generator includes these files and their relative dependencies as hidden virtual modules. Missing modules produce a diagnostic naming the library and page.
 
 Compiler diagnostics are validated for every library and version during snapshot compilation. An error in one expression does not suppress hovers for valid symbols elsewhere in the block. Unresolved expressions whose compiler hover is only `any` are excluded individually. Hidden compiler setup remains hidden even when analysis fails. Intentionally invalid examples can declare expected diagnostics with Twoslash `// @errors:` markers. Type caches use a new namespace when this validation policy changes.
 
